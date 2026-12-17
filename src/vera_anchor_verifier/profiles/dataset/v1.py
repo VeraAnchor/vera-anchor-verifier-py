@@ -11,7 +11,11 @@ _HEX = re.compile(r"^[0-9a-f]{128}$", re.ASCII)
 _DATASET_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$", re.ASCII)
 _PROGRAM = re.compile(r"^[a-z][a-z0-9_:-]{1,63}$", re.ASCII)
 _MAX_FILES = 5_000
-_MAX_JSON_DEPTH = 16
+_MAX_PATH_CHARS = 1_024
+# Same limits as the gateway's sanitizeJsonValue: depth > 8 and arrays > 256 reject.
+_MAX_JSON_DEPTH = 8
+_CONTROL_CHAR = re.compile(r"[\u0000-\u001f\u007f]")
+_DRIVE_PREFIX = re.compile(r"^[A-Za-z]:", re.ASCII)
 _MAX_METADATA_NODES = 20_000
 _MAX_SAFE_INTEGER = (1 << 53) - 1
 _ECMASCRIPT_TRIM = (
@@ -201,14 +205,9 @@ def _count(value: object, field: str) -> int:
 
 
 def _flag(value: object, field: str) -> bool:
+    # Evidence flags must be JSON booleans; "true"/"false" strings reject.
     if isinstance(value, bool):
         return value
-    if isinstance(value, str):
-        text = _trim(value).lower()
-        if text == "true":
-            return True
-        if text == "false":
-            return False
     _invalid(field)
 
 
@@ -336,6 +335,43 @@ def _rules(value: object) -> _DatasetRules:
     return output
 
 
+def _normalize_rel_path(raw: str) -> str | None:
+    """Same result as the SDK Dataset normalizeRelPath, or None where it throws.
+
+    Segments are never "." or "..", so posix normalisation leaves the joined
+    path unchanged.
+    """
+    if not raw:
+        return None
+    parts = [
+        segment
+        for segment in raw.replace("\\", "/").lstrip("/").split("/")
+        if segment
+    ]
+    if not parts:
+        return None
+    for segment in parts:
+        # C0 control characters (U+0000-U+001F) and DEL (U+007F) are never valid.
+        if segment in {".", ".."} or _CONTROL_CHAR.search(segment):
+            return None
+    normalized = "/".join(parts)
+    if ".." in normalized or _js_length(normalized) > _MAX_PATH_CHARS:
+        return None
+    # Windows drive prefix ("C:", "c:x").
+    if _DRIVE_PREFIX.match(normalized):
+        return None
+    return normalized
+
+
+def _verbatim_path_rel(value: object) -> str | None:
+    """path_rel is used exactly as given: the scanner keeps leading/trailing spaces."""
+    if value is _MISSING or value is None:
+        return None
+    if not isinstance(value, str) or _js_length(value) > 4096:
+        _invalid("path_rel")
+    return value or None
+
+
 def _parse_file(value: object, redact: bool) -> _DatasetFile:
     source = _record(value, "file")
     _exact_keys(
@@ -344,11 +380,7 @@ def _parse_file(value: object, redact: bool) -> _DatasetFile:
         "file",
     )
 
-    path_rel = _optional_string(
-        source.get("path_rel", _MISSING),
-        "path_rel",
-        4096,
-    )
+    path_rel = _verbatim_path_rel(source.get("path_rel", _MISSING))
     raw_path_hash = source.get("path_hash", _MISSING)
     path_hash = (
         None
@@ -360,6 +392,11 @@ def _parse_file(value: object, redact: bool) -> _DatasetFile:
         _invalid("file.path_variant")
     if redact != bool(path_hash):
         _invalid("file.redact_paths")
+    # The bundle declares posix_rel_no_dotdot: path_rel must already be in
+    # normalised form.
+    raw_path_rel = source.get("path_rel")
+    if path_rel and _normalize_rel_path(cast(str, raw_path_rel)) != raw_path_rel:
+        _invalid("file.path_rel")
 
     output: _DatasetFile = {
         "bytes": _count(source.get("bytes"), "file.bytes"),
@@ -459,6 +496,14 @@ def _parse_bundle(value: object) -> _DatasetBundle:
     }
 
 
+def parse_dataset_v1_bundle(value: object) -> _DatasetBundle:
+    """Parsed, normalised Dataset v1 bundle (lower-case digests, boolean flags).
+
+    Not exported from the package root.
+    """
+    return _parse_bundle(value)
+
+
 def _json_value(value: object, depth: int, budget: list[int]) -> object:
     budget[0] += 1
     if budget[0] > _MAX_METADATA_NODES or depth > _MAX_JSON_DEPTH:
@@ -532,7 +577,10 @@ def _parse_receipt(value: object) -> _ParsedReceipt:
     parsed_identity = _identity(source.get("dataset_identity"))
 
     receipt_rules = _json_value(source.get("rules"), 0, [0])
-    _record(receipt_rules, "receipt.rules")
+    receipt_rules_record = _record(receipt_rules, "receipt.rules")
+    for key in ("follow_symlinks", "redact_paths"):
+        if key in receipt_rules_record:
+            _flag(receipt_rules_record[key], f"receipt.rules.{key}")
 
     raw_evidence = _record(source.get("evidence"), "receipt.evidence")
     _exact_keys(
@@ -605,6 +653,20 @@ def _parse_receipt(value: object) -> _ParsedReceipt:
 
     if "core" in source and source["core"] is not None:
         body["core"] = _json_value(source["core"], 0, [0])
+
+    # Same gateway cross-check as the SDK receipt parser: core records must not
+    # name another network.
+    core = body.get("core")
+    if network is not None and isinstance(core, dict):
+        for section in ("dataset", "version", "published"):
+            entry = core.get(section)
+            if not isinstance(entry, dict):
+                continue
+            candidate = entry.get("hedera_network")
+            if candidate is None or (isinstance(candidate, str) and _trim(candidate) == ""):
+                continue
+            if _optional_network(candidate) != network:
+                _invalid("receipt.core.hedera_network")
 
     return _ParsedReceipt(
         body=body,

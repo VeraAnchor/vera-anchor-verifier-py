@@ -121,18 +121,14 @@ def test_bundle_rejects_unknown_fields_and_wrong_contract() -> None:
         verify_dataset_v1_bundle(value)
 
 
-def test_boolean_string_rules_are_normalized_like_js() -> None:
+@pytest.mark.parametrize("field", ["follow_symlinks", "redact_paths"])
+def test_boolean_string_rules_are_rejected_like_js(field: str) -> None:
+    # Evidence flags must be JSON booleans (same as the JS verifier and both SDKs).
     value = bundle()
-    value["rules"]["follow_symlinks"] = "false"
-    value["rules"]["redact_paths"] = "false"
+    value["rules"][field] = "false"
 
-    result = verify_dataset_v1_bundle(value)
-
-    assert result.ok
-    assert (
-        result.computed.bundle_digest
-        == FIXTURE["computed"]["bundle_digest"]
-    )
+    with pytest.raises(TypeError):
+        verify_dataset_v1_bundle(value)
 
 
 def test_receipt_reports_receipt_and_idempotency_mismatches() -> None:
