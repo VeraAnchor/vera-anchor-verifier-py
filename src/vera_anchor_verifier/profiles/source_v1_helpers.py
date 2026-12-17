@@ -152,7 +152,8 @@ def _has_control_chars(value: str) -> bool:
     return any(ord(char) <= 31 or ord(char) == 127 for char in value)
 
 
-def source_v1_path(value: object, max_length: int) -> str:
+def source_v1_path(value: object, max_length: int, *, verbatim: bool = False) -> str:
+    # verbatim: accept leading/trailing whitespace (Dataset v1 keeps path_rel exactly as scanned).
     if (
         not isinstance(value, str)
         or not value
@@ -162,7 +163,7 @@ def source_v1_path(value: object, max_length: int) -> str:
         raise TypeError("Source path must be a bounded relative path")
 
     if (
-        source_v1_trim(value) != value
+        (not verbatim and source_v1_trim(value) != value)
         or "\\" in value
         or value.startswith("/")
         or _DRIVE_RE.match(value)

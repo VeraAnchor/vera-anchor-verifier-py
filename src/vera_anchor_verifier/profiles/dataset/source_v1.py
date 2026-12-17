@@ -23,6 +23,7 @@ from ..source_v1_helpers import (
 from .v1 import (
     DatasetV1BundleComputed,
     DatasetV1ReceiptComputed,
+    parse_dataset_v1_bundle,
     verify_dataset_v1_bundle,
     verify_dataset_v1_receipt,
 )
@@ -54,10 +55,12 @@ async def verify_dataset_v1_sources(
     limits: SourceV1Limits | None = None,
 ) -> DatasetV1SourceResult:
     checked_bundle = verify_dataset_v1_bundle(bundle)
-    bundle_view = cast(dict[str, object], bundle)
-    rules = cast(dict[str, object], bundle_view["rules"])
-    declared_files = cast(list[dict[str, object]], bundle_view["files"])
-    merkle = cast(dict[str, object], bundle_view["merkle"])
+    # Compare against the parsed bundle (normalised digests and flags), not the
+    # raw input. The raw rules are kept only for the receipt rules binding.
+    parsed_bundle = parse_dataset_v1_bundle(bundle)
+    rules = cast(dict[str, object], cast(dict[str, object], bundle)["rules"])
+    declared_files = cast(list[dict[str, object]], parsed_bundle["files"])
+    merkle = cast(dict[str, object], parsed_bundle["merkle"])
 
     mismatches = [
         source_v1_mismatch(
@@ -83,7 +86,7 @@ async def verify_dataset_v1_sources(
         if not isinstance(entry, Mapping):
             raise TypeError("Dataset source file must be an object")
 
-        path = source_v1_path(entry.get("path_rel"), 4096)
+        path = source_v1_path(entry.get("path_rel"), 4096, verbatim=True)
 
         if ".." in path:
             raise TypeError("Dataset source path is not producer-canonical")
@@ -105,7 +108,7 @@ async def verify_dataset_v1_sources(
 
     leaves: list[str] = []
     total_bytes = 0
-    redact_paths = bool(rules["redact_paths"])
+    redact_paths = parsed_bundle["rules"]["redact_paths"]
 
     for index, (path, source) in enumerate(sources):
         declared = declared_files[index] if index < len(declared_files) else None
