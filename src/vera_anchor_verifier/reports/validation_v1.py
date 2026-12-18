@@ -1130,6 +1130,10 @@ def _authorized_context(
         mirror_status == "conflict"
         or profile_status in ("invalid", "conflict")
     )
+    finding_failure = profile == "dataset" and any(
+        _object(value, "finding").get("outcome") == "fail"
+        for value in _array(core["findings"], "findings", 512)
+    )
     complete = (
         core_status == "resolved"
         and mirror_status == "resolved"
@@ -1141,7 +1145,7 @@ def _authorized_context(
     )
     expected_state: EvidenceConsistency = (
         "conflict"
-        if relationship_conflict or resolution_conflict
+        if relationship_conflict or resolution_conflict or finding_failure
         else "consistent"
         if complete
         else "incomplete"

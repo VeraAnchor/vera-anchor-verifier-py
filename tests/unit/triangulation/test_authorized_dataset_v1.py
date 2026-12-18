@@ -1,4 +1,5 @@
 import asyncio
+import dataclasses
 from typing import Literal, cast
 
 import pytest
@@ -17,6 +18,13 @@ from vera_anchor_verifier.contracts import (
 )
 from vera_anchor_verifier.profiles.dataset.registry_event_v1 import (
     parse_dataset_registry_version_created_v1,
+)
+from vera_anchor_verifier.reports.portable_v1 import (
+    PortableVerificationReportV1Input,
+    create_portable_verification_report_v1,
+)
+from vera_anchor_verifier.reports.validation_v1 import (
+    validate_portable_verification_report_v1,
 )
 from vera_anchor_verifier.resolvers.authorized_observation_v1 import (
     AuthorizedHcsObservationsV1Config,
@@ -44,6 +52,10 @@ from vera_anchor_verifier.triangulation.authorized_dataset_v1 import (
 NETWORK = "testnet"
 DATASET_KEY = "research.dataset.v1"
 FINGERPRINT = "a" * 128
+SOURCE_FAIL_REPORT_SHA3_512 = (
+    "aa66d1fc2bca15f543663816e57d413929df411d655c786ca0e5e70b99d5b002"
+    "b1db468a0576d47125df0af924205501d880913a05668442ae01b557364b9a59"
+)
 MESSAGE_DIGEST = "b" * 128
 VERSION_ID = (
     "11111111-1111-4111-8111-111111111111"
@@ -92,7 +104,9 @@ def registry_payload(
     }
 
 
-def source_report() -> VerificationReport:
+def source_report(
+    source_binding: Literal["pass", "fail"] = "pass",
+) -> VerificationReport:
     intent = cast(
         VerificationIntent,
         {
@@ -132,8 +146,12 @@ def source_report() -> VerificationReport:
         findings=(
             VerificationFinding(
                 check_id="dataset.source_binding",
-                outcome="pass",
-                reason_code=None,
+                outcome=source_binding,
+                reason_code=(
+                    None
+                    if source_binding == "pass"
+                    else "DATASET_SOURCE_MISMATCH"
+                ),
                 observation_ids=(
                     "dataset.source",
                     "dataset.bundle",
@@ -325,10 +343,11 @@ def install_resolution(
     monkeypatch: pytest.MonkeyPatch,
     payload: object,
     calls: list[object] | None = None,
+    source_binding: Literal["pass", "fail"] = "pass",
 ) -> None:
     async def fake_verify(**kwargs):
         del kwargs
-        return source_report()
+        return source_report(source_binding)
 
     async def fake_resolve(
         resolver_config,
@@ -562,3 +581,123 @@ def test_malformed_claimed_registry_event_fails_closed(
         finding.reason_code
         == "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID"
     )
+
+
+def portable_input(result) -> PortableVerificationReportV1Input:
+    return PortableVerificationReportV1Input(
+        kind="authorized_dataset_triangulation",
+        result=result,
+    )
+
+
+def test_source_failure_builds_portable_conflict_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    install_resolution(
+        monkeypatch,
+        registry_payload(),
+        source_binding="fail",
+    )
+
+    result = run(
+        triangulate_authorized_dataset_v1(
+            config(),
+            input(),
+        )
+    )
+
+    assert result.consistency == "conflict"
+    assert [
+        relationship.status
+        for relationship in result.relationships
+    ] == ["consistent", "consistent"]
+    assert result.resolution.dataset_registry_event == "resolved"
+    assert [
+        (finding.check_id, finding.reason_code)
+        for finding in result.report.findings
+        if finding.outcome == "fail"
+    ] == [("dataset.source_binding", "DATASET_SOURCE_MISMATCH")]
+
+    portable = create_portable_verification_report_v1(
+        portable_input(result)
+    )
+
+    assert portable.context["consistency"] == "conflict"
+    assert (
+        validate_portable_verification_report_v1(portable).status
+        == "valid"
+    )
+
+    again = create_portable_verification_report_v1(
+        portable_input(
+            run(
+                triangulate_authorized_dataset_v1(
+                    config(),
+                    input(),
+                )
+            )
+        )
+    )
+
+    assert again.report_sha3_512 == portable.report_sha3_512
+    assert again.core_sha3_512 == portable.core_sha3_512
+    assert portable.report_sha3_512 == SOURCE_FAIL_REPORT_SHA3_512
+
+    with pytest.raises(
+        TypeError,
+        match="Inconsistent authorized Dataset aggregate",
+    ):
+        create_portable_verification_report_v1(
+            portable_input(
+                dataclasses.replace(
+                    result,
+                    consistency="incomplete",
+                )
+            )
+        )
+
+
+def test_relationship_conflict_still_builds_conflict_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    install_resolution(
+        monkeypatch,
+        registry_payload(
+            fingerprint="f" * 128
+        ),
+    )
+
+    result = run(
+        triangulate_authorized_dataset_v1(
+            config(),
+            input(),
+        )
+    )
+
+    assert [
+        relationship.status
+        for relationship in result.relationships
+    ] == ["consistent", "conflict"]
+
+    portable = create_portable_verification_report_v1(
+        portable_input(result)
+    )
+
+    assert portable.context["consistency"] == "conflict"
+    assert (
+        validate_portable_verification_report_v1(portable).status
+        == "valid"
+    )
+
+    with pytest.raises(
+        TypeError,
+        match="Inconsistent authorized Dataset aggregate",
+    ):
+        create_portable_verification_report_v1(
+            portable_input(
+                dataclasses.replace(
+                    result,
+                    consistency="incomplete",
+                )
+            )
+        )

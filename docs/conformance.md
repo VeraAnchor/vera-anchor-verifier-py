@@ -4,7 +4,7 @@ The verifier is qualified against deterministic fixtures, cross-language golden 
 
 Conformance exists to demonstrate that the Python SDK reproduces supported Vera Anchor commitment contracts and preserves the same verification semantics as the JavaScript verifier across shared offline and networked workflows.
 
-Python v0.2.1 targets verification parity with `@veraanchor/verifier` JavaScript v0.3.0.
+Python v0.2.2 targets verification parity with `@veraanchor/verifier` JavaScript v0.3.0.
 
 ## Current coverage
 

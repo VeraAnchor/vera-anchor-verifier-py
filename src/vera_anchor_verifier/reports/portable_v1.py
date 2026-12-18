@@ -490,6 +490,11 @@ def _authorized_dataset_context(
     resolution_conflict = resolution.hedera_mirror == "conflict" or (
         resolution.dataset_registry_event in ("invalid", "conflict")
     )
+    # Matches compare_evidence_triangulation_v1: any failed finding, including a
+    # failed source check, makes the aggregate a conflict.
+    finding_failure = any(
+        finding.outcome == "fail" for finding in result.report.findings
+    )
     complete = (
         resolution.authorized_core == "resolved"
         and resolution.hedera_mirror == "resolved"
@@ -500,7 +505,7 @@ def _authorized_dataset_context(
     )
     expected_state: EvidenceConsistency = (
         "conflict"
-        if relationship_conflict or resolution_conflict
+        if relationship_conflict or resolution_conflict or finding_failure
         else "consistent"
         if complete
         else "incomplete"
