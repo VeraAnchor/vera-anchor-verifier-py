@@ -6,11 +6,11 @@ The SDK is local-first. Offline workflows recompute commitments from caller-supp
 
 The verifier is designed for relying parties that need deterministic verification results they can evaluate under their own acceptance policy.
 
-Python v0.1 targets verification parity with `@veraanchor/verifier` JavaScript v0.2.0.
+Python v0.2.1 targets verification parity with `@veraanchor/verifier` JavaScript v0.3.0.
 
 ## Status
 
-Python v0.1 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.2.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
+Python v0.2.1 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.3.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
 
 The current release remains pre-1.0. Public schemas, verification semantics, reason codes, resolver boundaries, and policy behavior should therefore be treated as versioned interfaces.
 
@@ -66,7 +66,7 @@ The package has no required runtime dependencies.
 
 ## Installation
 
-From PyPI after publication:
+From PyPI:
 
 ```sh
 python -m pip install vera-anchor-verifier
@@ -77,6 +77,46 @@ For local development:
 ```sh
 python -m pip install -e .
 ```
+
+## Library usage
+
+Minimal offline Dataset verification of a bundle, its receipt, and the local source files it lists:
+
+```python
+import asyncio
+import json
+from pathlib import Path
+
+from vera_anchor_verifier import SourceV1File, verify_dataset_v1_with_intent
+
+
+async def main() -> int:
+    bundle = json.loads(Path("bundle.json").read_text(encoding="utf-8"))
+    receipt = json.loads(Path("receipt.json").read_text(encoding="utf-8"))
+    files: list[SourceV1File] = [
+        {"path_rel": "a.txt", "source": [Path("data/a.txt").read_bytes()]},
+        {"path_rel": "b.txt", "source": [Path("data/b.txt").read_bytes()]},
+    ]
+
+    report = await verify_dataset_v1_with_intent(
+        bundle=bundle,
+        receipt=receipt,
+        files=files,
+        intent={
+            "subject": {"kind": "dataset", "id": "dataset.alpha", "hedera_network": "mainnet"},
+            "expected": [],
+        },
+    )
+
+    for finding in report.findings:
+        print(finding.check_id, finding.outcome, finding.reason_code)
+    return 1 if any(finding.outcome == "fail" for finding in report.findings) else 0
+
+
+raise SystemExit(asyncio.run(main()))
+```
+
+The intent's subject and network must come from the relying party, not from the evidence. Offline verification cannot corroborate the network, so `intent.declared_network` is reported as `indeterminate`. See `examples/dataset_offline.py` for a command-line version.
 
 ## Verification model
 
@@ -283,6 +323,8 @@ vera-anchor policy assess
 
 The CLI is an adapter over the verifier APIs. It does not implement a separate verification kernel.
 
+The JavaScript and Python verifiers both install a `vera-anchor` command with the same commands and the same result schema; if both are on `PATH`, whichever comes first runs. To pick one explicitly, use `python -m vera_anchor_verifier.cli` for Python or `npx @veraanchor/verifier` for JavaScript.
+
 ### Dataset verification
 
 Offline Dataset verification from local source material:
@@ -479,7 +521,8 @@ The Python verifier is qualified against:
 - Independent HCS standards resolution.
 - Portable report validation.
 - Policy evaluation.
-- JavaScript v0.2.0 cross-language golden vectors.
+- JavaScript v0.2.0 cross-language golden vectors (`tests/fixtures/conformance/js_v02_golden_v1.json`).
+- Shared Dataset v1 edge-case vectors from JavaScript v0.3.0 (`tests/fixtures/conformance/dataset-v1-edge-vectors.json`).
 - Hedera network-scope failure cases.
 - Live Vera Anchor Explorer observations.
 - Live Hedera mainnet Dataset conformance.
@@ -578,11 +621,13 @@ Release qualification should additionally include:
 
 This package is the Python implementation of the Vera Anchor Verifier SDK.
 
-Python v0.1 targets the supported verification behavior of:
+Python v0.2.1 targets the supported verification behavior of:
 
 ```text
-@veraanchor/verifier v0.2.0
+@veraanchor/verifier v0.3.0
 ```
+
+The browser-safe `@veraanchor/verifier/dataset` export added in JavaScript v0.3.1 is JavaScript-only; it has no Python counterpart.
 
 Parity is based on verification semantics and supported public behavior rather than language-specific implementation details.
 
