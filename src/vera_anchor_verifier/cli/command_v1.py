@@ -46,6 +46,22 @@ CLI_SCHEMA = "va.verifier-cli-result.v1"
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_SOURCE_BYTES = 1024 * 1024 * 1024
 MAX_FILES = 256
+CLI_HELP = "\n".join(
+    (
+        "Usage: vera-anchor <command> [options]",
+        "",
+        "Commands:",
+        "  verify dataset      Verify Dataset evidence",
+        "  verify ingest       Verify Ingest evidence",
+        "  verify execution    Verify execution evidence",
+        "  verify standards    Verify supported HCS standards",
+        "  report validate     Validate a portable verification report",
+        "  policy assess       Assess a portable report under a policy",
+        "",
+        "Run with --help, -h, or help to display this message.",
+        "See docs/cli.md for command options, inputs, and exit codes.",
+    )
+)
 
 type Command = Literal[
     "verify dataset",
@@ -808,6 +824,9 @@ async def _run_verify_dataset(
 
 
 async def run_verifier_cli_v1(argv: Sequence[str], emit: Emitter) -> int:
+    if len(argv) == 1 and argv[0] in ("--help", "-h", "help"):
+        emit(CLI_HELP)
+        return 0
     try:
         command, options = _parse_args(argv)
         report: PortableVerificationReportV1 | None = None

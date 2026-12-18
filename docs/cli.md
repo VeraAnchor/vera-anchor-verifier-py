@@ -26,6 +26,8 @@ Authenticated Dataset and Ingest verification is exposed through the library API
 
 ## Commands
 
+`vera-anchor --help`, `vera-anchor -h`, or `vera-anchor help` prints human-readable usage to stdout and exits `0`; any other argument list is parsed as a command.
+
 ```text
 vera-anchor verify dataset --bundle BUNDLE.json --sources SOURCES.json --source-root DIRECTORY --intent INTENT.json --policy POLICY.json [--receipt RECEIPT.json] [--mode offline] [--report-out REPORT.json]
 

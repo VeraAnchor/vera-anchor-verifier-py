@@ -257,6 +257,25 @@ def test_input_and_operation_failures_are_sanitized(
     }
 
 
+@pytest.mark.parametrize("flag", ["--help", "-h", "help"])
+def test_help_prints_usage_and_exits_zero(flag: str) -> None:
+    output: list[str] = []
+    code = asyncio.run(cli.run_verifier_cli_v1([flag], output.append))
+    assert code == 0
+    assert output == [cli.CLI_HELP]
+    assert output[0].startswith("Usage: vera-anchor <command> [options]")
+
+
+@pytest.mark.parametrize("argv", [["--help", "extra"], ["help", "extra"], []])
+def test_help_requires_sole_argument(argv: list[str]) -> None:
+    code, output = run(argv)
+    assert code == 64
+    assert output == {
+        "schema_version": cli.CLI_SCHEMA,
+        "error": {"code": "CLI_INPUT_INVALID"},
+    }
+
+
 def test_policy_parser_preserves_exact_execution_scope() -> None:
     policy = cli._check_policy(
         {

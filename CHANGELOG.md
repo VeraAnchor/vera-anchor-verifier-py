@@ -4,6 +4,25 @@ All notable changes to the Vera Anchor Verifier SDK for Python are documented he
 
 The project follows semantic versioning while the public API remains pre-1.0.
 
+## [0.2.1] - Unreleased
+
+### Added
+
+- Top-level CLI help: `vera-anchor --help`, `-h`, or `help` as the sole
+  argument prints usage to stdout and exits `0`, matching the JavaScript
+  verifier. Every other argument list, including a bare invocation and
+  `--help extra`, still returns `CLI_INPUT_INVALID` with exit `64`.
+- `LICENSE` file (MIT), included in the sdist and wheel.
+- README "Library usage" section with a minimal offline Dataset example.
+
+### Changed
+
+- README parity target is now `@veraanchor/verifier` JavaScript v0.3.0; the
+  JavaScript-only browser `@veraanchor/verifier/dataset` export (v0.3.1) is
+  noted as out of scope.
+- README installation, conformance fixture list, and a note on choosing between
+  the JavaScript and Python `vera-anchor` commands when both are installed.
+
 ## [0.2.0] - 2026-12-17
 
 ### Breaking changes
@@ -47,7 +66,7 @@ The project follows semantic versioning while the public API remains pre-1.0.
 - Shared Dataset v1 edge-case conformance vectors
   (`tests/fixtures/conformance/dataset-v1-edge-vectors.json`).
 
-## [0.1.0] - 2026-11-XX
+## [0.1.0] - 2026-11-17
 
 Initial public release of the Vera Anchor Verifier SDK for Python.
 
