@@ -4,7 +4,7 @@ All notable changes to the Vera Anchor Verifier SDK for Python are documented he
 
 The project follows semantic versioning while the public API remains pre-1.0.
 
-## [0.2.1] - Unreleased
+## [0.2.1] - 2026-12-18
 
 ### Added
 
