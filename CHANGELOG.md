@@ -4,6 +4,22 @@ All notable changes to the Vera Anchor Verifier SDK for Python are documented he
 
 The project follows semantic versioning while the public API remains pre-1.0.
 
+## [0.2.2] - 2026-12-18
+
+### Fixed
+
+- `create_portable_verification_report_v1` and
+  `validate_portable_verification_report_v1` no longer reject an
+  `authorized_dataset_triangulation` result whose Dataset source verification
+  failed while every cross-source relationship was consistent.
+  `triangulate_authorized_dataset_v1` reports any failed finding, including a
+  failed source check, as consistency `conflict`. The report builder and
+  validator accepted `conflict` only from a relationship or resolution conflict
+  and raised `Inconsistent authorized Dataset aggregate`. They now also expect
+  `conflict` when any report finding failed. Report schema, digest inputs and
+  digests for results that already built are unchanged. Companion to
+  `@veraanchor/verifier` JavaScript v0.3.2.
+
 ## [0.2.1] - 2026-12-18
 
 ### Added

@@ -6,11 +6,11 @@ The SDK is local-first. Offline workflows recompute commitments from caller-supp
 
 The verifier is designed for relying parties that need deterministic verification results they can evaluate under their own acceptance policy.
 
-Python v0.2.1 targets verification parity with `@veraanchor/verifier` JavaScript v0.3.0.
+Python v0.2.2 targets verification parity with `@veraanchor/verifier` JavaScript v0.3.0.
 
 ## Status
 
-Python v0.2.1 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.3.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
+Python v0.2.2 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.3.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
 
 The current release remains pre-1.0. Public schemas, verification semantics, reason codes, resolver boundaries, and policy behavior should therefore be treated as versioned interfaces.
 
@@ -621,7 +621,7 @@ Release qualification should additionally include:
 
 This package is the Python implementation of the Vera Anchor Verifier SDK.
 
-Python v0.2.1 targets the supported verification behavior of:
+Python v0.2.2 targets the supported verification behavior of:
 
 ```text
 @veraanchor/verifier v0.3.0
