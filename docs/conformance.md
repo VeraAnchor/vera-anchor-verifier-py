@@ -27,7 +27,9 @@ Release qualification includes:
 - relying-party policy evaluation;
 - CLI command and security-boundary behavior;
 - positive and adversarial cases for supported commitment, source, resolver, report, and policy boundaries;
-- JavaScript v0.2.0 to Python v0.1+ cross-language golden-vector parity.
+- JavaScript v0.2.0 to Python v0.1+ cross-language golden-vector parity;
+- the source-failure aggregate matrix (source x registry x observation, 36 cells) for authorized Dataset and Ingest triangulation, plus 8 public execution cells (Mirror x source x comparison), shared byte-for-byte with the JavaScript SDK (`tests/fixtures/conformance/source_failure_aggregate_matrix_v1.json`);
+- portable reports saved by `@veraanchor/verifier` 0.3.1 and 0.3.2 and `vera-anchor-verifier` 0.2.1 and 0.2.2, including `execution_triangulation` reports, which must validate unchanged and report the expected `aggregate_interpretation` (`tests/fixtures/conformance/legacy_portable_reports_v1.json`, `tests/fixtures/conformance/legacy_execution_reports_v1.json`).
 
 Live tests depend on external public services and therefore validate both the verifier's live acquisition and verification paths and the continued availability of the pinned public evidence.
 

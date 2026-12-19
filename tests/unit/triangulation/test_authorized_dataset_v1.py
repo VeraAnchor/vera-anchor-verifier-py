@@ -1,5 +1,6 @@
 import asyncio
 import dataclasses
+import json
 from typing import Literal, cast
 
 import pytest
@@ -16,6 +17,7 @@ from vera_anchor_verifier.contracts import (
     VerificationReport,
     VerificationSubject,
 )
+from vera_anchor_verifier.crypto.sha3 import sha3_512_hex
 from vera_anchor_verifier.profiles.dataset.registry_event_v1 import (
     parse_dataset_registry_version_created_v1,
 )
@@ -53,6 +55,11 @@ NETWORK = "testnet"
 DATASET_KEY = "research.dataset.v1"
 FINGERPRINT = "a" * 128
 SOURCE_FAIL_REPORT_SHA3_512 = (
+    "fad68b7a0716887473f63c8bcf5f634b5583d3a21500dd8678965293b80e7dfa"
+    "0918be408f9244efd19de3df544d4e7b2c72b312f2496b12c18f8b9a426fac84"
+)
+# The same report as produced by 0.2.2, which labelled the source failure "conflict".
+LEGACY_SOURCE_FAIL_REPORT_SHA3_512 = (
     "aa66d1fc2bca15f543663816e57d413929df411d655c786ca0e5e70b99d5b002"
     "b1db468a0576d47125df0af924205501d880913a05668442ae01b557364b9a59"
 )
@@ -590,7 +597,7 @@ def portable_input(result) -> PortableVerificationReportV1Input:
     )
 
 
-def test_source_failure_builds_portable_conflict_report(
+def test_source_failure_builds_portable_source_failed_report(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     install_resolution(
@@ -606,7 +613,7 @@ def test_source_failure_builds_portable_conflict_report(
         )
     )
 
-    assert result.consistency == "conflict"
+    assert result.consistency == "source_failed"
     assert [
         relationship.status
         for relationship in result.relationships
@@ -622,7 +629,7 @@ def test_source_failure_builds_portable_conflict_report(
         portable_input(result)
     )
 
-    assert portable.context["consistency"] == "conflict"
+    assert portable.context["consistency"] == "source_failed"
     assert (
         validate_portable_verification_report_v1(portable).status
         == "valid"
@@ -643,6 +650,20 @@ def test_source_failure_builds_portable_conflict_report(
     assert again.core_sha3_512 == portable.core_sha3_512
     assert portable.report_sha3_512 == SOURCE_FAIL_REPORT_SHA3_512
 
+    # Digest computation is unchanged: relabelling the aggregate as 0.2.2 did
+    # reproduces the 0.2.2 digest, and that saved report still validates.
+    legacy = json.loads(json.dumps(dataclasses.asdict(portable)))
+    legacy["context"]["consistency"] = "conflict"
+    del legacy["report_sha3_512"]
+    canonical = json.dumps(legacy, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    legacy_digest = sha3_512_hex(
+        b"va:portable-verification-report:v1\x00" + canonical.encode("utf-8")
+    )
+    assert legacy_digest == LEGACY_SOURCE_FAIL_REPORT_SHA3_512
+    legacy["report_sha3_512"] = legacy_digest
+    legacy_validity = validate_portable_verification_report_v1(legacy)
+    assert (legacy_validity.status, legacy_validity.reason_code) == ("valid", None)
+
     with pytest.raises(
         TypeError,
         match="Inconsistent authorized Dataset aggregate",
@@ -652,6 +673,18 @@ def test_source_failure_builds_portable_conflict_report(
                 dataclasses.replace(
                     result,
                     consistency="incomplete",
+                )
+            )
+        )
+    with pytest.raises(
+        TypeError,
+        match="Inconsistent authorized Dataset aggregate",
+    ):
+        create_portable_verification_report_v1(
+            portable_input(
+                dataclasses.replace(
+                    result,
+                    consistency="conflict",
                 )
             )
         )

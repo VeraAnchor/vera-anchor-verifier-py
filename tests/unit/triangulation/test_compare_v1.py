@@ -314,7 +314,7 @@ def test_object_is_numeric_semantics_are_preserved() -> None:
     assert boolean.consistency == "conflict"
 
 
-def test_source_failure_forces_conflict() -> None:
+def test_source_failure_is_source_failed_not_conflict() -> None:
     result = compare(
         observation(
             "public.record",
@@ -325,7 +325,7 @@ def test_source_failure_forces_conflict() -> None:
         ),
     )
 
-    assert result.consistency == "conflict"
+    assert result.consistency == "source_failed"
 
 
 def test_no_relationships_is_incomplete() -> None:

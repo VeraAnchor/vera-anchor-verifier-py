@@ -1,6 +1,6 @@
 """Public execution evidence triangulation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from ..profiles.execution.verification_v1 import (
@@ -111,7 +111,7 @@ async def triangulate_public_execution_v1(
         subject,
         plan.hedera_targets,
     )
-    comparison = compare_evidence_triangulation_v1(
+    compared = compare_evidence_triangulation_v1(
         TriangulationV1Input(
             source_report=plan.triangulation.source_report,
             observations=(
@@ -121,6 +121,12 @@ async def triangulate_public_execution_v1(
             relationships=plan.triangulation.relationships,
         )
     )
+    # A Mirror conflict is a contradiction and outranks a source failure.
+    comparison = (
+        replace(compared, consistency="conflict")
+        if mirror.status == "conflict" and compared.consistency != "conflict"
+        else compared
+    )
 
     status: PublicExecutionTriangulationStatusV1 = (
         "conflict"
@@ -128,8 +134,12 @@ async def triangulate_public_execution_v1(
         else mirror.status
     )
     reason_code = (
-        "EXECUTION_SOURCE_OR_COMPARISON_CONFLICT"
-        if comparison.consistency == "conflict" and mirror.status != "conflict"
+        mirror.reason_code
+        if mirror.status == "conflict"
+        else "EXECUTION_COMPARISON_CONFLICT"
+        if comparison.consistency == "conflict"
+        else "EXECUTION_SOURCE_VERIFICATION_FAILED"
+        if comparison.consistency == "source_failed"
         else mirror.reason_code
     )
     return PublicExecutionTriangulationV1Result(

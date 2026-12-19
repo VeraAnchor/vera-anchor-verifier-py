@@ -15,6 +15,7 @@ from .portable_v1 import (
     create_portable_verification_report_v1,
 )
 from .validation_v1 import (
+    PortableAggregateInterpretationV1,
     PortableVerificationReportComparisonV1,
     PortableVerificationReportValidationV1,
     compare_portable_verification_reports_v1,
@@ -28,6 +29,7 @@ __all__ = [
     "PortableVerificationReportKindV1",
     "PortableVerificationReportV1",
     "PortableVerificationReportV1Input",
+    "PortableAggregateInterpretationV1",
     "PortableVerificationReportValidationV1",
     "canonicalize_portable_verification_report_v1",
     "canonicalize_verification_core_v1",

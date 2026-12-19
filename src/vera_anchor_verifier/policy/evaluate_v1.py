@@ -361,9 +361,34 @@ def _assurance(
     )
 
 
+def _evidence_outcome(
+    key: str,
+    prefix: str,
+    contradiction: bool,
+    source_failed: bool,
+    complete: bool,
+) -> VerificationPolicyRequirementV1:
+    """A contradiction and a source failure both fail; only a contradiction is a conflict."""
+    return _outcome(
+        key,
+        "fail" if contradiction or source_failed else "pass" if complete else "unresolved",
+        (
+            f"{prefix}_CONFLICT"
+            if contradiction
+            else f"{prefix}_SOURCE_FAILED"
+            if source_failed
+            else None
+            if complete
+            else f"{prefix}_INCOMPLETE"
+        ),
+    )
+
+
 def _public_evidence(
     report: Mapping[str, object],
+    aggregate: str | None,
 ) -> VerificationPolicyRequirementV1 | None:
+    """``aggregate`` is the current rules' label (``aggregate_interpretation.current``)."""
     kind = report.get("kind")
     context = _context(report)
 
@@ -375,11 +400,12 @@ def _public_evidence(
             resolution.get("publication_disclosure"),
             resolution.get("hedera_mirror"),
         )
-        conflicting = context.get("consistency") == "conflict" or any(
+        contradiction = aggregate == "conflict" or any(
             status in ("conflict", "invalid") for status in statuses
         )
+        source_failed = aggregate == "source_failed"
         complete = (
-            context.get("consistency") == "consistent"
+            aggregate == "consistent"
             and all(status == "resolved" for status in statuses)
             and all(
                 any(
@@ -402,16 +428,20 @@ def _public_evidence(
             else None
         )
         relationships = _relationships(tri) if tri is not None else ()
-        conflicting = (
-            public.get("status") in ("conflict", "invalid")
-            or (tri is not None and tri.get("consistency") == "conflict")
+        # With a comparison present, the public status is derived from Mirror and the
+        # comparison; earlier releases set it to conflict for a source failure too.
+        contradiction = public.get("status") == "invalid" or (
+            public.get("status") == "conflict"
+            if tri is None
+            else public.get("mirror_status") == "conflict" or aggregate == "conflict"
         )
+        source_failed = tri is not None and aggregate == "source_failed"
         complete = (
             public.get("status") == "resolved"
             and public.get("public_record_acquisition") == "resolved"
             and public.get("mirror_status") == "resolved"
             and tri is not None
-            and tri.get("consistency") == "consistent"
+            and aggregate == "consistent"
             and any(
                 relationship.get("id")
                 in ("provided_hedera", "public_record_hedera")
@@ -422,21 +452,18 @@ def _public_evidence(
     else:
         return None
 
-    return _outcome(
+    return _evidence_outcome(
         "verification.public_evidence",
-        "fail" if conflicting else "pass" if complete else "unresolved",
-        (
-            "POLICY_PUBLIC_EVIDENCE_CONFLICT"
-            if conflicting
-            else None
-            if complete
-            else "POLICY_PUBLIC_EVIDENCE_INCOMPLETE"
-        ),
+        "POLICY_PUBLIC_EVIDENCE",
+        contradiction,
+        source_failed,
+        complete,
     )
 
 
 def _authorized_evidence(
     report: Mapping[str, object],
+    aggregate: str | None,
 ) -> VerificationPolicyRequirementV1 | None:
     kind = report.get("kind")
     if kind not in (
@@ -453,14 +480,14 @@ def _authorized_evidence(
         if kind == "authorized_dataset_triangulation"
         else resolution.get("ingest_receipt")
     )
-    conflicting = (
-        context.get("consistency") == "conflict"
+    contradiction = (
+        aggregate == "conflict"
         or resolution.get("authorized_core") == "invalid"
         or resolution.get("hedera_mirror") in ("invalid", "conflict")
         or profile_status in ("invalid", "conflict")
     )
     complete = (
-        context.get("consistency") == "consistent"
+        aggregate == "consistent"
         and resolution.get("authorized_core") == "resolved"
         and resolution.get("hedera_mirror") == "resolved"
         and profile_status == "resolved"
@@ -474,16 +501,12 @@ def _authorized_evidence(
         )
     )
 
-    return _outcome(
+    return _evidence_outcome(
         "verification.authorized_evidence",
-        "fail" if conflicting else "pass" if complete else "unresolved",
-        (
-            "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
-            if conflicting
-            else None
-            if complete
-            else "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE"
-        ),
+        "POLICY_AUTHORIZED_EVIDENCE",
+        contradiction,
+        aggregate == "source_failed",
+        complete,
     )
 
 
@@ -519,11 +542,15 @@ def _has_local_support(
     return False
 
 
-def _has_failed_finding(core: Mapping[str, object]) -> bool:
-    return any(
-        _mapping(value, "portable finding").get("outcome") == "fail"
-        for value in _sequence(core.get("findings"), "portable findings")
-    )
+def _failed_check_ids(core: Mapping[str, object]) -> list[str]:
+    return [
+        str(row.get("check_id"))
+        for row in (
+            _mapping(value, "portable finding")
+            for value in _sequence(core.get("findings"), "portable findings")
+        )
+        if row.get("outcome") == "fail"
+    ]
 
 
 def _decide(
@@ -633,11 +660,13 @@ def _decide(
     for assurance in policy.required_assurance:
         requirements.append(_assurance(report, assurance))
 
-    public_requirement = _public_evidence(report)
+    interpretation = validity.aggregate_interpretation
+    aggregate = interpretation.current if interpretation is not None else None
+    public_requirement = _public_evidence(report, aggregate)
     if public_requirement is not None:
         requirements.append(public_requirement)
 
-    authorized_requirement = _authorized_evidence(report)
+    authorized_requirement = _authorized_evidence(report, aggregate)
     if authorized_requirement is not None:
         requirements.append(authorized_requirement)
 
@@ -653,12 +682,35 @@ def _decide(
             )
         )
 
-    if _has_failed_finding(core):
+    # A failed finding is never ignored merely because it wasn't named in policy.
+    # Contradictions between independent observations (triangulation.*, or an
+    # independently resolved standards reference) are conflicts; any other failed
+    # finding, including the locally recomputed standards.reference_summary, is a
+    # local source-verification failure.
+    def contradiction_check(check_id: str) -> bool:
+        return check_id.startswith("triangulation.") or (
+            report.get("kind") == "independent_standards"
+            and (
+                check_id.startswith("standards.reference.")
+                or check_id == "standards.references_resolved"
+            )
+        )
+
+    failed_check_ids = _failed_check_ids(core)
+    if any(contradiction_check(check_id) for check_id in failed_check_ids):
         requirements.append(
             _outcome(
                 "verification.conflict",
                 "fail",
                 "POLICY_VERIFICATION_CONFLICT",
+            )
+        )
+    if any(not contradiction_check(check_id) for check_id in failed_check_ids):
+        requirements.append(
+            _outcome(
+                "verification.source",
+                "fail",
+                "POLICY_SOURCE_VERIFICATION_FAILED",
             )
         )
 

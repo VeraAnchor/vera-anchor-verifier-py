@@ -201,6 +201,8 @@ def _aggregate(
 ) -> EvidenceConsistency:
     if hcs == "conflict" or dataset == "conflict" or parsed.status in ("invalid", "conflict"):
         return "conflict"
+    if hcs == "source_failed" or dataset == "source_failed":
+        return "source_failed"
     if hcs != "consistent" or dataset != "consistent" or parsed.status != "resolved":
         return "incomplete"
     return "consistent"

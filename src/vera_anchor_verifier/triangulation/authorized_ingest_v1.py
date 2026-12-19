@@ -344,6 +344,8 @@ def _aggregate(
 ) -> EvidenceConsistency:
     if hcs == "conflict" or ingest == "conflict" or parsed.status in ("invalid", "conflict"):
         return "conflict"
+    if hcs == "source_failed" or ingest == "source_failed":
+        return "source_failed"
     if hcs != "consistent" or ingest != "consistent" or parsed.status != "resolved":
         return "incomplete"
     return "consistent"

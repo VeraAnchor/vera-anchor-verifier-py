@@ -1,0 +1,313 @@
+{
+  "schema_version": "va.conformance.source-failure-aggregate.v1",
+  "description": "Aggregate consistency for authorized Dataset and Ingest triangulation over source x registry x observation. Precedence: conflict > source_failed > incomplete > consistent.",
+  "axes": {
+    "source": {
+      "pass": "all source checks pass",
+      "mismatch": "source_binding fails with SOURCE_MISMATCH",
+      "check_failed": "bundle_consistency fails with BUNDLE_MISMATCH",
+      "not_provided": "source_binding is indeterminate"
+    },
+    "registry": {
+      "consistent": "authorized registry event or receipt agrees with local commitments",
+      "contradiction": "authorized fingerprint differs from local recomputation",
+      "unavailable": "authorized payload unavailable"
+    },
+    "observation": {
+      "corroborated": "Hedera Mirror message digest equals the authorized digest",
+      "contradicted": "Hedera Mirror message digest differs",
+      "unavailable": "Hedera Mirror unavailable"
+    }
+  },
+  "cells": [
+    {
+      "source": "pass",
+      "registry": "consistent",
+      "observation": "corroborated",
+      "consistency": "consistent"
+    },
+    {
+      "source": "pass",
+      "registry": "consistent",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "pass",
+      "registry": "consistent",
+      "observation": "unavailable",
+      "consistency": "incomplete"
+    },
+    {
+      "source": "pass",
+      "registry": "contradiction",
+      "observation": "corroborated",
+      "consistency": "conflict"
+    },
+    {
+      "source": "pass",
+      "registry": "contradiction",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "pass",
+      "registry": "contradiction",
+      "observation": "unavailable",
+      "consistency": "conflict"
+    },
+    {
+      "source": "pass",
+      "registry": "unavailable",
+      "observation": "corroborated",
+      "consistency": "incomplete"
+    },
+    {
+      "source": "pass",
+      "registry": "unavailable",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "pass",
+      "registry": "unavailable",
+      "observation": "unavailable",
+      "consistency": "incomplete"
+    },
+    {
+      "source": "mismatch",
+      "registry": "consistent",
+      "observation": "corroborated",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "mismatch",
+      "registry": "consistent",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "mismatch",
+      "registry": "consistent",
+      "observation": "unavailable",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "mismatch",
+      "registry": "contradiction",
+      "observation": "corroborated",
+      "consistency": "conflict"
+    },
+    {
+      "source": "mismatch",
+      "registry": "contradiction",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "mismatch",
+      "registry": "contradiction",
+      "observation": "unavailable",
+      "consistency": "conflict"
+    },
+    {
+      "source": "mismatch",
+      "registry": "unavailable",
+      "observation": "corroborated",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "mismatch",
+      "registry": "unavailable",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "mismatch",
+      "registry": "unavailable",
+      "observation": "unavailable",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "check_failed",
+      "registry": "consistent",
+      "observation": "corroborated",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "check_failed",
+      "registry": "consistent",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "check_failed",
+      "registry": "consistent",
+      "observation": "unavailable",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "check_failed",
+      "registry": "contradiction",
+      "observation": "corroborated",
+      "consistency": "conflict"
+    },
+    {
+      "source": "check_failed",
+      "registry": "contradiction",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "check_failed",
+      "registry": "contradiction",
+      "observation": "unavailable",
+      "consistency": "conflict"
+    },
+    {
+      "source": "check_failed",
+      "registry": "unavailable",
+      "observation": "corroborated",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "check_failed",
+      "registry": "unavailable",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "check_failed",
+      "registry": "unavailable",
+      "observation": "unavailable",
+      "consistency": "source_failed"
+    },
+    {
+      "source": "not_provided",
+      "registry": "consistent",
+      "observation": "corroborated",
+      "consistency": "incomplete"
+    },
+    {
+      "source": "not_provided",
+      "registry": "consistent",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "not_provided",
+      "registry": "consistent",
+      "observation": "unavailable",
+      "consistency": "incomplete"
+    },
+    {
+      "source": "not_provided",
+      "registry": "contradiction",
+      "observation": "corroborated",
+      "consistency": "conflict"
+    },
+    {
+      "source": "not_provided",
+      "registry": "contradiction",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "not_provided",
+      "registry": "contradiction",
+      "observation": "unavailable",
+      "consistency": "conflict"
+    },
+    {
+      "source": "not_provided",
+      "registry": "unavailable",
+      "observation": "corroborated",
+      "consistency": "incomplete"
+    },
+    {
+      "source": "not_provided",
+      "registry": "unavailable",
+      "observation": "contradicted",
+      "consistency": "conflict"
+    },
+    {
+      "source": "not_provided",
+      "registry": "unavailable",
+      "observation": "unavailable",
+      "consistency": "incomplete"
+    }
+  ],
+  "execution_description": "Public execution triangulation over Mirror x source x comparison, driven through each SDK's execution triangulation with mocked Explorer and Mirror responses. A Mirror conflict and a comparison conflict are contradictions and outrank a source failure; source findings are always kept. not_failed means no local source check fails (some may be not established, so the aggregate can be incomplete).",
+  "execution_axes": {
+    "mirror": ["resolved", "transaction_conflict", "message_conflict"],
+    "source": ["not_failed", "mismatch"],
+    "comparison": ["agrees", "pipeline_conflict"]
+  },
+  "execution_cells": [
+    {
+      "mirror": "resolved",
+      "source": "not_failed",
+      "comparison": "agrees",
+      "consistency": "incomplete",
+      "status": "resolved",
+      "reason_code": null
+    },
+    {
+      "mirror": "resolved",
+      "source": "mismatch",
+      "comparison": "agrees",
+      "consistency": "source_failed",
+      "status": "resolved",
+      "reason_code": "EXECUTION_SOURCE_VERIFICATION_FAILED"
+    },
+    {
+      "mirror": "resolved",
+      "source": "not_failed",
+      "comparison": "pipeline_conflict",
+      "consistency": "conflict",
+      "status": "conflict",
+      "reason_code": "EXECUTION_COMPARISON_CONFLICT"
+    },
+    {
+      "mirror": "resolved",
+      "source": "mismatch",
+      "comparison": "pipeline_conflict",
+      "consistency": "conflict",
+      "status": "conflict",
+      "reason_code": "EXECUTION_COMPARISON_CONFLICT"
+    },
+    {
+      "mirror": "transaction_conflict",
+      "source": "not_failed",
+      "comparison": "agrees",
+      "consistency": "conflict",
+      "status": "conflict",
+      "reason_code": "MIRROR_TRANSACTION_CONFLICT"
+    },
+    {
+      "mirror": "transaction_conflict",
+      "source": "mismatch",
+      "comparison": "agrees",
+      "consistency": "conflict",
+      "status": "conflict",
+      "reason_code": "MIRROR_TRANSACTION_CONFLICT"
+    },
+    {
+      "mirror": "message_conflict",
+      "source": "not_failed",
+      "comparison": "agrees",
+      "consistency": "conflict",
+      "status": "conflict",
+      "reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH"
+    },
+    {
+      "mirror": "message_conflict",
+      "source": "mismatch",
+      "comparison": "agrees",
+      "consistency": "conflict",
+      "status": "conflict",
+      "reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH"
+    }
+  ],
+  "execution_source_failed_checks": ["intent.program", "profile.program_scope"]
+}

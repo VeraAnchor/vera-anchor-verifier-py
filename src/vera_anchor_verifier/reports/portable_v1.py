@@ -17,7 +17,11 @@ from ..triangulation.authorized_dataset_v1 import (
 from ..triangulation.authorized_ingest_v1 import (
     AuthorizedIngestTriangulationV1Result,
 )
-from ..triangulation.compare_v1 import TriangulationRelationshipResultV1
+from ..triangulation.compare_v1 import (
+    TriangulationRelationshipResultV1,
+    is_contradiction_finding_v1,
+    is_source_failure_finding_v1,
+)
 from ..triangulation.execution_public_v1 import PublicExecutionTriangulationV1Result
 from ..triangulation.public_v1 import PublicTriangulationV1Result
 from .core_v1 import (
@@ -305,9 +309,48 @@ def _relationship_context(
 
 
 def _consistency(value: object) -> EvidenceConsistency:
-    if value not in ("consistent", "conflict", "incomplete"):
+    if value not in ("consistent", "conflict", "source_failed", "incomplete"):
         raise TypeError("Invalid triangulation consistency")
     return value
+
+
+def _require_source_failure(
+    report: VerificationReport,
+    relationships: tuple[TriangulationRelationshipResultV1, ...],
+) -> None:
+    """source_failed requires a failed source check and no contradiction in the report."""
+    if (
+        any(relationship.status == "conflict" for relationship in relationships)
+        or any(is_contradiction_finding_v1(finding) for finding in report.findings)
+        or not any(is_source_failure_finding_v1(finding) for finding in report.findings)
+    ):
+        raise TypeError("Inconsistent source failure aggregate")
+
+
+def _source_not_established(report: VerificationReport) -> bool:
+    """A required source check is present but explicitly not established (not pass, not fail)."""
+    kind = report.intent["subject"]["kind"]
+    outcomes = {finding.check_id: finding.outcome for finding in report.findings}
+    return any(
+        outcomes.get(check_id) not in (None, "pass", "fail")
+        for check_id in (f"{kind}.source_binding", f"{kind}.bundle_consistency", "intent.subject")
+    )
+
+
+def _authorized_aggregates(
+    report: VerificationReport, contradiction: bool, complete: bool
+) -> tuple[EvidenceConsistency, ...]:
+    """Accepted aggregates: contradiction outranks a source failure, which outranks
+    unavailable evidence. When every observation agrees but a required source check
+    is present and not established, incomplete is also accepted; consistent keeps
+    its earlier acceptance."""
+    if contradiction or any(is_contradiction_finding_v1(finding) for finding in report.findings):
+        return ("conflict",)
+    if any(is_source_failure_finding_v1(finding) for finding in report.findings):
+        return ("source_failed",)
+    if not complete:
+        return ("incomplete",)
+    return ("consistent", "incomplete") if _source_not_established(report) else ("consistent",)
 
 
 def _checked_execution_scope(report: ExecutionV1Report) -> JsonObject:
@@ -433,6 +476,8 @@ def _public_context(
         )
     ):
         raise TypeError("Incomplete triangulation cannot be consistent")
+    if state == "source_failed":
+        _require_source_failure(result.report, result.relationships)
     return (
         result.report,
         {
@@ -490,11 +535,6 @@ def _authorized_dataset_context(
     resolution_conflict = resolution.hedera_mirror == "conflict" or (
         resolution.dataset_registry_event in ("invalid", "conflict")
     )
-    # Matches compare_evidence_triangulation_v1: any failed finding, including a
-    # failed source check, makes the aggregate a conflict.
-    finding_failure = any(
-        finding.outcome == "fail" for finding in result.report.findings
-    )
     complete = (
         resolution.authorized_core == "resolved"
         and resolution.hedera_mirror == "resolved"
@@ -503,14 +543,10 @@ def _authorized_dataset_context(
             relationship.status == "consistent" for relationship in result.relationships
         )
     )
-    expected_state: EvidenceConsistency = (
-        "conflict"
-        if relationship_conflict or resolution_conflict or finding_failure
-        else "consistent"
-        if complete
-        else "incomplete"
+    accepted = _authorized_aggregates(
+        result.report, relationship_conflict or resolution_conflict, complete
     )
-    if state != expected_state:
+    if state not in accepted:
         raise TypeError("Inconsistent authorized Dataset aggregate")
     return (
         result.report,
@@ -573,14 +609,10 @@ def _authorized_ingest_context(
             relationship.status == "consistent" for relationship in result.relationships
         )
     )
-    expected_state: EvidenceConsistency = (
-        "conflict"
-        if relationship_conflict or resolution_conflict
-        else "consistent"
-        if complete
-        else "incomplete"
+    accepted = _authorized_aggregates(
+        result.report, relationship_conflict or resolution_conflict, complete
     )
-    if state != expected_state:
+    if state not in accepted:
         raise TypeError("Inconsistent authorized Ingest aggregate")
     return (
         result.report,
@@ -661,6 +693,10 @@ def _execution_triangulation_context(
         )
     ):
         raise TypeError("Incomplete execution triangulation cannot be consistent")
+    if state == "source_failed":
+        _require_source_failure(report, result.comparison.relationships)
+    if result.mirror.status == "conflict" and state != "conflict":
+        raise TypeError("Inconsistent execution triangulation aggregate")
 
     return (
         report,
