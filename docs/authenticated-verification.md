@@ -86,14 +86,73 @@ See `examples/authorized_dataset_policy.py`.
 `triangulate_authorized_ingest_with_policy_v1` combines:
 
 - local Ingest material and commitment recomputation;
-- caller-authorized retrieval of the private Ingest receipt;
+- caller-authorized retrieval of Core's anchor request for the receipt
+  (`GET /v1/merkle/anchor/requests/<id>?proof_date=<YYYY-MM-DD>&hedera_network=<network>`);
+  its stored payload is the committed receipt;
 - verification of the receipt's supported deterministic contract;
-- comparison of locally recomputed commitments with the authorized receipt;
-- independent Hedera Mirror corroboration of the referenced HCS message;
+- comparison of locally recomputed commitments with the committed receipt;
+- the payload-anchor checks below, over the anchor request and its HCS message;
+- independent Hedera Mirror corroboration of that HCS message;
 - portable report creation;
 - relying-party policy evaluation.
 
 Supported comparisons include the Ingest object key, fingerprint, bundle digest, Merkle root, idempotency key, item count, and total bytes where available under the selected contract.
+
+The caller supplies `anchor_request: {"id", "proof_date"}`. `hcs_reference` is optional; by default
+the message is located from the anchor request. The Core credential must be allowed to read the
+anchor request as well as to call `POST /v1/hcs/verify-decrypt`: the auth provider is called with
+both requests (`CoreAuthorizationRequestV1.method` is `"GET"` or `"POST"`). The anchor request read
+uses `CoreAuthorizedV1Config.get_impl` when one is supplied; `fetch_impl` remains the POST
+transport.
+
+### Payload-anchor checks (`core-payload-anchor-v1`)
+
+The HCS message of an Ingest receipt anchor carries a `core:merkleAnchorEventEnvelope` version 2
+envelope, not the receipt. The verifier:
+
+- recomputes `payload_hash` (SHA3-512 over Core's canonical JSON of the receipt with Core's
+  ignored keys removed at every depth) and `payload_bytes`, and compares both with the anchor
+  request and the envelope;
+- recomputes `anchor_hash`, which includes the Hedera network, from its own `payload_hash`;
+- parses the envelope strictly: exact schema name, version 2, no unknown fields. Any other
+  envelope, or none, is `unsupported_envelope` and leaves the result `incomplete`, never
+  `conflict`;
+- binds the topic, sequence number and consensus timestamp of Core's record and message evidence
+  to Hedera Mirror. The transaction id is reported by Core; Mirror is asked for that transaction and
+  only confirms that it exists and succeeded, so the id is not independently tied to the message.
+
+A contradiction in any of these is a `triangulation.ingest_payload_anchor.*` failure and makes the
+aggregate `conflict`. A committed receipt that Core cannot serve or that does not parse is a source
+failure (`source_failed`). A stored payload that is JSON but not an object is not computable, and
+unavailable evidence is `incomplete`.
+
+Ledger corroboration records its basis in the report (`payload_anchor.ledger_basis`):
+
+- `local_decrypt`: the caller passes `ledger_decrypt=IngestLedgerDecryptV1Input(message, key)`,
+  the exact HCS message bytes and the 32-byte key. The bytes must equal Mirror's bytes (SHA3-512
+  and length). AES-256-GCM decryption with the authentication tag verified proves the plaintext
+  is the ledger content; it is then parsed as a strict envelope and its fields are compared with
+  the recomputed values and with Core's decrypted envelope. Decryption needs the optional
+  `cryptography` package (`pip install "vera-anchor-verifier[decrypt]"`). Without it, or if
+  decryption fails, the result is `incomplete`, never a pass.
+- `core_attested`: Core's decrypted envelope is used. This is recorded as attested by Core, not as
+  independent corroboration.
+
+A receipt the caller holds can be passed as `held_receipt`. It is bound to the chain only if it is
+identical (after canonicalization) to the committed receipt. Otherwise it is checked for
+self-consistency only, and the aggregate is unchanged, unless its `core.receipt_anchor`
+references name a different anchor, which is a source failure. References are compared only with
+chain values that a passing check established.
+
+Claim boundary, always reported when `payload_hash` is computed (`payload_anchor.claim_boundary`):
+the JSON path of every key excluded by Core's ignored-key rule (including `idempotency_key`; at most
+200 paths are listed, beyond that `excluded_paths_truncated` is `true` and the exact count is in the
+`boundary.excluded_path_count` fact), that
+`payload_bytes` is not covered by `payload_hash`, and that Core's default hash limits apply (inputs
+beyond them are `not_computable`; deployment overrides are not modelled).
+
+Results and portable reports are identical to the JavaScript SDK's for the shared vectors and
+decision matrix, including report digests.
 
 The lower-level `triangulate_authorized_ingest_v1` workflow is also available when an application needs the triangulation result without policy evaluation.
 

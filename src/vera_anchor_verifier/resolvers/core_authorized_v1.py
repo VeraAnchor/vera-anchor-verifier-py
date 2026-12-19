@@ -66,13 +66,23 @@ type CoreAuthorizedFetchImplV1 = Callable[
 ]
 
 
+#: GET transport for Core reads: (url, headers, timeout_ms, max_response_bytes).
+type CoreAuthorizedGetImplV1 = Callable[
+    [str, Mapping[str, str], int, int],
+    Awaitable[CoreAuthorizedFetchResponseV1],
+]
+
+
 @dataclass(frozen=True, slots=True)
 class CoreAuthorizedV1Config:
     base_url: str
     auth_provider: AuthProviderV1
+    #: POST transport (HCS evidence read).
     fetch_impl: CoreAuthorizedFetchImplV1 | None = None
     timeout_ms: int = _DEFAULT_TIMEOUT_MS
     max_response_bytes: int = _DEFAULT_RESPONSE_BYTES
+    #: GET transport (anchor request read). Defaults to a redirect-free urllib GET.
+    get_impl: CoreAuthorizedGetImplV1 | None = None
 
 
 @dataclass(frozen=True, slots=True)

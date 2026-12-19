@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from typing import Literal, cast
 
 import pytest
+from payload_anchor_stub_v1 import ANCHOR_REQUEST_REF, stub_payload_anchor
 
 import vera_anchor_verifier.triangulation.authorized_ingest_v1 as module
 from vera_anchor_verifier.auth import (
@@ -431,6 +432,7 @@ def input() -> AuthorizedIngestTriangulationV1Input:
             "kind": "json",
             "value": {},
         },
+        "anchor_request": dict(ANCHOR_REQUEST_REF),  # type: ignore[typeddict-item]
         "hcs_reference": {
             "message_id": "7@0.0.12345",
         },
@@ -487,6 +489,9 @@ def install(
             ),
         )
 
+    # The committed receipt is Core's stored anchor payload; the payload-anchor checks are
+    # covered by the decision-matrix suite, so this suite stubs them with a neutral result.
+    stub_payload_anchor(monkeypatch, module, payload)
     monkeypatch.setattr(
         module,
         "resolve_authorized_hcs_observations_v1",

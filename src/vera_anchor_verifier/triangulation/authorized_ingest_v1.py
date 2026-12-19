@@ -1,5 +1,6 @@
 """Authenticated Ingest receipt evidence triangulation."""
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, Never, NotRequired, TypedDict, cast
@@ -19,12 +20,18 @@ from ..profiles.source_v1_helpers import SourceV1Limits
 from ..resolvers.authorized_observation_v1 import (
     AuthorizedHcsObservationsV1Config,
     AuthorizedHcsObservationsV1Input,
+    AuthorizedHcsObservationsV1Result,
     AuthorizedMirrorResolutionV1,
     resolve_authorized_hcs_observations_v1,
+)
+from ..resolvers.core_anchor_request_v1 import (
+    AuthorizedAnchorRequestV1Request,
+    resolve_authorized_anchor_request_v1,
 )
 from ..resolvers.core_authorized_v1 import (
     AuthorizedHcsEvidenceStatusV1,
     AuthorizedHcsEvidenceV1Request,
+    AuthorizedHcsEvidenceV1Result,
 )
 from ..verification.source_intent_v1 import verify_ingest_v1_with_intent
 from .authorized_hcs_v1 import (
@@ -37,6 +44,15 @@ from .compare_v1 import (
     TriangulationRelationshipResultV1,
     TriangulationV1Input,
     compare_evidence_triangulation_v1,
+    is_contradiction_finding_v1,
+    is_source_failure_finding_v1,
+)
+from .ingest_payload_anchor_v1 import (
+    NOT_SUPPLIED,
+    IngestLedgerDecryptV1Input,
+    IngestPayloadAnchorV1Input,
+    IngestPayloadAnchorV1Summary,
+    evaluate_ingest_payload_anchor_v1,
 )
 
 _LOCAL_OBSERVATION_ID = "ingest.local_commitments"
@@ -44,6 +60,8 @@ _RECEIPT_OBSERVATION_ID = "ingest.receipt"
 _SOURCE_OBSERVATION_ID = "ingest.source"
 _BUNDLE_OBSERVATION_ID = "ingest.bundle"
 _MAX_REFERENCE_LENGTH = 256
+_UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_YMD_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$", re.ASCII)
 
 type AuthorizedIngestReceiptStatusV1 = Literal[
     "resolved", "unavailable", "unsupported", "invalid", "conflict"
@@ -66,11 +84,27 @@ type AuthorizedIngestHcsReferenceV1 = (
 type AuthorizedIngestTriangulationV1Config = AuthorizedHcsObservationsV1Config
 
 
+class AuthorizedIngestAnchorRequestV1(TypedDict):
+    """The Core anchor request whose stored payload is the committed receipt."""
+
+    #: Lowercase anchor request UUID.
+    id: str
+    #: YYYY-MM-DD
+    proof_date: str
+
+
 class AuthorizedIngestTriangulationV1Input(TypedDict):
     bundle: object
     material: object
     intent: object
-    hcs_reference: AuthorizedIngestHcsReferenceV1
+    anchor_request: AuthorizedIngestAnchorRequestV1
+    #: The anchor event HCS message. Defaults to the transaction recorded on the anchor
+    #: request. Network comes only from verification intent.
+    hcs_reference: NotRequired[AuthorizedIngestHcsReferenceV1]
+    #: A receipt the caller holds (for example the one returned at ingest). Never authoritative.
+    held_receipt: NotRequired[object]
+    #: Local AES-256-GCM decryption of the Mirror-published message.
+    ledger_decrypt: NotRequired[IngestLedgerDecryptV1Input]
     receipt: NotRequired[Never]
     limits: NotRequired[SourceV1Limits]
 
@@ -95,6 +129,9 @@ class AuthorizedIngestTriangulationV1Result:
     relationships: tuple[TriangulationRelationshipResultV1, ...]
     report: VerificationReport
     resolution: AuthorizedIngestTriangulationResolutionV1
+    #: Core payload-anchor chain summary, including the claim boundary. Always set by
+    #: triangulate_authorized_ingest_v1; None only for results shaped as before the chain.
+    payload_anchor: IngestPayloadAnchorV1Summary | None = None
 
 
 def _object(value: object) -> Mapping[str, object] | None:
@@ -203,7 +240,13 @@ def parse_authorized_ingest_receipt_v1(
     payload: object,
     expected_network: HederaNetwork,
 ) -> AuthorizedIngestReceiptV1Result:
-    """Validate an authorized deterministic Ingest receipt."""
+    """Validate the exact receipt contract the Ingest producer stores as the payload of a Core
+    anchor request.
+
+    The producer anchors the deterministic local receipt before root build/publish, so a null
+    receipt hedera_network is valid here; the authorized anchor request, which must match the
+    requested network, supplies the network binding.
+    """
     if payload is None:
         return _receipt_result("unavailable", "AUTHORIZED_INGEST_RECEIPT_UNAVAILABLE")
 
@@ -243,7 +286,13 @@ def parse_authorized_ingest_receipt_v1(
 def _source_report_with_authorized_receipt(
     report: VerificationReport,
     parsed: AuthorizedIngestReceiptV1Result,
+    scope_network: HederaNetwork | None,
 ) -> VerificationReport:
+    """Scope the receipt observation to the anchor request's network.
+
+    The resolver only returns a row whose hedera_network equals the requested network; a
+    receipt anchored before publish embeds no network of its own.
+    """
     if parsed.status != "resolved" or parsed.receipt is None:
         return report
 
@@ -282,7 +331,14 @@ def _source_report_with_authorized_receipt(
         observations.append(
             VerificationObservation(
                 id=entry.id,
-                subject=entry.subject,
+                subject=(
+                    entry.subject
+                    if scope_network is None
+                    else cast(
+                        VerificationSubject,
+                        {**entry.subject, "hedera_network": scope_network},
+                    )
+                ),
                 source="authorized_service",
                 resolver_id="core.authorized-hcs.v1",
                 observed_at=entry.observed_at,
@@ -341,14 +397,58 @@ def _aggregate(
     hcs: EvidenceConsistency,
     ingest: EvidenceConsistency,
     parsed: AuthorizedIngestReceiptV1Result,
+    findings: tuple[VerificationFinding, ...],
+    payload_anchor_complete: bool,
 ) -> EvidenceConsistency:
-    if hcs == "conflict" or ingest == "conflict" or parsed.status in ("invalid", "conflict"):
+    if (
+        hcs == "conflict"
+        or ingest == "conflict"
+        or parsed.status in ("invalid", "conflict")
+        or any(is_contradiction_finding_v1(entry) for entry in findings)
+    ):
         return "conflict"
-    if hcs == "source_failed" or ingest == "source_failed":
+    if (
+        hcs == "source_failed"
+        or ingest == "source_failed"
+        or any(is_source_failure_finding_v1(entry) for entry in findings)
+    ):
         return "source_failed"
-    if hcs != "consistent" or ingest != "consistent" or parsed.status != "resolved":
+    if (
+        hcs != "consistent"
+        or ingest != "consistent"
+        or parsed.status != "resolved"
+        or not payload_anchor_complete
+    ):
         return "incomplete"
     return "consistent"
+
+
+def _checked_anchor_request(value: object) -> tuple[str, str]:
+    if (
+        not isinstance(value, Mapping)
+        or not isinstance(value.get("id"), str)
+        or _UUID_RE.fullmatch(cast(str, value["id"])) is None
+        or not isinstance(value.get("proof_date"), str)
+        or _YMD_RE.fullmatch(cast(str, value["proof_date"])) is None
+    ):
+        raise TypeError(
+            "Authorized Ingest triangulation requires anchor_request with lowercase UUID id "
+            "and YYYY-MM-DD proof_date"
+        )
+    return cast(str, value["id"]), cast(str, value["proof_date"])
+
+
+def _not_resolved_hcs(
+    config: AuthorizedIngestTriangulationV1Config,
+) -> AuthorizedHcsObservationsV1Result:
+    return AuthorizedHcsObservationsV1Result(
+        core=AuthorizedHcsEvidenceV1Result(
+            status="not_found", reason_code="INGEST_ANCHOR_MESSAGE_UNAVAILABLE", evidence=None
+        ),
+        authorized_observation=None,
+        mirror=None,
+        mirror_resolution="not_requested" if config.mirror is False else "not_resolved",
+    )
 
 
 def _js_length(value: str) -> int:
@@ -437,40 +537,73 @@ async def triangulate_authorized_ingest_v1(
     config: AuthorizedIngestTriangulationV1Config,
     input: AuthorizedIngestTriangulationV1Input,
 ) -> AuthorizedIngestTriangulationV1Result:
-    """Triangulate local Ingest commitments with an authorized receipt."""
+    """Recompute Ingest v1 source evidence and verify the payload-anchor chain.
+
+    The committed receipt is read from the caller-authorized Core anchor request; the chain
+    (payload_hash, anchor_hash, envelope v2, HCS message) is verified and the message is
+    corroborated through Hedera Mirror. Raw receipts and plaintext are never copied into the
+    report.
+    """
     if "receipt" in input:
         raise TypeError(
             "Authorized Ingest triangulation does not accept caller-supplied receipt authority"
         )
 
     subject, network = _checked_subject(input["intent"])
-    message_id, transaction_id = _checked_reference(input["hcs_reference"])
-    resolution = await resolve_authorized_hcs_observations_v1(
-        config,
-        AuthorizedHcsObservationsV1Input(
-            subject=subject,
-            request=AuthorizedHcsEvidenceV1Request(
-                network=network,
-                message_id=message_id,
-                transaction_id=transaction_id,
-                include_decrypted=True,
-            ),
-        ),
+    anchor_id, proof_date = _checked_anchor_request(input.get("anchor_request"))
+    anchor = await resolve_authorized_anchor_request_v1(
+        config.core,
+        AuthorizedAnchorRequestV1Request(network=network, id=anchor_id, proof_date=proof_date),
     )
+    row = anchor.anchor_request if anchor.status == "resolved" else None
+    reference: tuple[str | None, str | None] | None
+    if "hcs_reference" in input:
+        reference = _checked_reference(input["hcs_reference"])
+    elif row is not None and row.hcs_transaction_id:
+        reference = (None, row.hcs_transaction_id)
+    elif row is not None and row.hcs_message_id:
+        reference = (row.hcs_message_id, None)
+    else:
+        reference = None
 
-    evidence = resolution.core.evidence
-    payload = (
-        evidence.payload
-        if evidence is not None and evidence.payload_included is True
-        else None
+    if reference is None:
+        resolution = _not_resolved_hcs(config)
+    else:
+        message_id, transaction_id = reference
+        resolution = await resolve_authorized_hcs_observations_v1(
+            config,
+            AuthorizedHcsObservationsV1Input(
+                subject=subject,
+                request=AuthorizedHcsEvidenceV1Request(
+                    network=network,
+                    message_id=message_id,
+                    transaction_id=transaction_id,
+                    include_decrypted=True,
+                ),
+            ),
+        )
+
+    # The committed receipt is Core's stored anchor payload; the HCS message carries the
+    # anchor envelope.
+    payload = row.payload_json if row is not None and row.payload_json_present else None
+    profiled = parse_authorized_ingest_receipt_v1(payload, network)
+    # A committed receipt that cannot be parsed is a source failure, reported by the
+    # payload-anchor checks.
+    parsed = (
+        _receipt_result("unavailable", "AUTHORIZED_INGEST_RECEIPT_INVALID")
+        if profiled.status == "invalid"
+        else profiled
     )
-    parsed = parse_authorized_ingest_receipt_v1(payload, network)
     verified_source = await _verify_source(
         input,
         receipt=payload,
         include_receipt=parsed.status == "resolved",
     )
-    source = _source_report_with_authorized_receipt(verified_source, parsed)
+    source = _source_report_with_authorized_receipt(
+        verified_source,
+        parsed,
+        row.hedera_network if row is not None and row.hedera_network == network else None,
+    )
     hcs = triangulate_authorized_hcs_v1(
         AuthorizedHcsTriangulationV1Input(source_report=source, resolution=resolution)
     )
@@ -531,14 +664,31 @@ async def triangulate_authorized_ingest_v1(
         )
     )
     finding = _profile_finding(parsed)
+    anchored = evaluate_ingest_payload_anchor_v1(
+        IngestPayloadAnchorV1Input(
+            subject=subject,
+            network=network,
+            anchor=anchor,
+            committed_profile=profiled.status,
+            core_evidence=(
+                resolution.core.evidence if resolution.core.status == "resolved" else None
+            ),
+            mirror=resolution.mirror,
+            ledger_decrypt=input.get("ledger_decrypt"),
+            held_receipt=input.get("held_receipt", NOT_SUPPLIED),
+        )
+    )
+    findings = (*compared.report.findings, finding, *anchored.findings)
     report = VerificationReport(
         intent=compared.report.intent,
-        findings=(*compared.report.findings, finding),
-        observations=compared.report.observations,
+        findings=findings,
+        observations=(*compared.report.observations, *anchored.observations),
     )
 
     return AuthorizedIngestTriangulationV1Result(
-        consistency=_aggregate(hcs.consistency, compared.consistency, parsed),
+        consistency=_aggregate(
+            hcs.consistency, compared.consistency, parsed, findings, anchored.complete
+        ),
         relationships=(*hcs.relationships, *compared.relationships),
         report=report,
         resolution=AuthorizedIngestTriangulationResolutionV1(
@@ -546,4 +696,5 @@ async def triangulate_authorized_ingest_v1(
             hedera_mirror=resolution.mirror_resolution,
             ingest_receipt=parsed.status,
         ),
+        payload_anchor=anchored.summary,
     )

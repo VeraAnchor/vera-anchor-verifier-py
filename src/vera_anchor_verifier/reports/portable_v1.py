@@ -29,6 +29,10 @@ from .core_v1 import (
     canonicalize_verification_core_v1,
     compute_verification_core_digest_v1,
 )
+from .ingest_payload_anchor_context_v1 import (
+    check_ingest_payload_anchor_context_v1,
+    has_ingest_payload_anchor_findings_v1,
+)
 
 PORTABLE_VERIFICATION_REPORT_SCHEMA_VERSION = "va.portable-verification-report.v1"
 
@@ -601,6 +605,21 @@ def _authorized_ingest_context(
     resolution_conflict = resolution.hedera_mirror == "conflict" or (
         resolution.ingest_receipt in ("invalid", "conflict")
     )
+    # Results from releases before the payload-anchor chain carry neither the summary nor
+    # its findings.
+    has_summary = result.payload_anchor is not None
+    if has_summary != has_ingest_payload_anchor_findings_v1(
+        entry.check_id for entry in result.report.findings
+    ):
+        raise TypeError("Authorized Ingest payload-anchor summary and findings disagree")
+    anchored = (
+        check_ingest_payload_anchor_context_v1(
+            _json(result.payload_anchor),
+            ((entry.check_id, entry.outcome) for entry in result.report.findings),
+        )
+        if has_summary
+        else None
+    )
     complete = (
         resolution.authorized_core == "resolved"
         and resolution.hedera_mirror == "resolved"
@@ -608,20 +627,21 @@ def _authorized_ingest_context(
         and all(
             relationship.status == "consistent" for relationship in result.relationships
         )
+        and (anchored is None or anchored[1])
     )
     accepted = _authorized_aggregates(
         result.report, relationship_conflict or resolution_conflict, complete
     )
     if state not in accepted:
         raise TypeError("Inconsistent authorized Ingest aggregate")
-    return (
-        result.report,
-        {
-            "consistency": state,
-            "relationships": relationships,
-            "resolution": _json(resolution),
-        },
-    )
+    context: JsonObject = {
+        "consistency": state,
+        "relationships": relationships,
+        "resolution": _json(resolution),
+    }
+    if anchored is not None:
+        context["payload_anchor"] = _json(anchored[0])
+    return result.report, context
 
 
 def _execution_triangulation_context(

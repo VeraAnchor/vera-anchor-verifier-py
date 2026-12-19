@@ -1,0 +1,1001 @@
+{
+  "schema_version": "va.conformance.ingest-payload-anchor-matrix.v1",
+  "description": "Authorized Ingest payload-anchor decision matrix over the Core-generated chain in ingest-payload-anchor-v1/chain.json. Precedence: conflict > source_failed > incomplete > consistent. Shared byte-for-byte by the JavaScript and Python SDKs.",
+  "setup_keys": {
+    "core_anchor": "ok (default) | forbidden (HTTP 403) | invalid_response (anchor_hash removed from the record)",
+    "row": "field overrides on chain.core_anchor_request",
+    "committed_receipt": "chain (default) | not_object (payload_json is a string) | missing (payload_json null) | resigned_pointer (pointers.evidence_pointer ends -v2, receipt_id recomputed)",
+    "core_payload": "chain (default) | null | version_1 | unknown_field (payload.extra = 1) | anchor_hash_altered (payload.anchor_hash = '7' x 128)",
+    "core_tx": "overrides on Core's tx evidence",
+    "mirror": "ok (default) | unavailable (HTTP 404) | other_bytes",
+    "ledger_message": "published message: chain (default) or a local_decrypt.json case id",
+    "ledger_decrypt": "absent, or {message: ledger | other (local_decrypt.json anchor_hash_case_0), key: chain | wrong (32 bytes of 0x5a)}",
+    "crypto": "available (default) | unavailable",
+    "held_receipt": "absent | committed | returned_matching | returned_other_payload_hash | returned_without_references | self_inconsistent (returned_matching with receipt_id '0' x 128)"
+  },
+  "constants": {
+    "topic_id": "0.0.7001",
+    "sequence_number": 7,
+    "transaction_id": "0.0.1001@1766059200.000000001",
+    "message_id": "7@0.0.7001",
+    "consensus_timestamp": "1766059200.000000002"
+  },
+  "baseline_claim_boundary": [
+    "$.evidence.idempotency_key"
+  ],
+  "cells": [
+    {
+      "id": "baseline_core_attested",
+      "note": "full chain; plaintext Core-attested, not independent",
+      "setup": {},
+      "expect": {
+        "consistency": "consistent",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_decrypt_bound",
+      "note": "local AES-256-GCM decrypt of Mirror-bound bytes: independent corroboration",
+      "setup": {
+        "ledger_decrypt": {
+          "message": "ledger",
+          "key": "chain"
+        }
+      },
+      "expect": {
+        "consistency": "consistent",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "pass",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "local_decrypt",
+          "ledger_decrypt": "decrypted",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_decrypt_wrong_key",
+      "note": "tag does not verify: never a pass, falls back to Core-attested",
+      "setup": {
+        "ledger_decrypt": {
+          "message": "ledger",
+          "key": "wrong"
+        }
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "indeterminate",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "decrypt_failed",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_decrypt_unbound_bytes",
+      "note": "caller bytes are not the Mirror bytes",
+      "setup": {
+        "ledger_decrypt": {
+          "message": "other",
+          "key": "chain"
+        }
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "indeterminate",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "unbound",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_decrypt_unavailable",
+      "note": "no AES-GCM implementation available",
+      "setup": {
+        "ledger_decrypt": {
+          "message": "ledger",
+          "key": "chain"
+        },
+        "crypto": "unavailable"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "indeterminate",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "unavailable",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_decrypt_mirror_unavailable",
+      "note": "Mirror unavailable: bytes cannot be bound",
+      "setup": {
+        "ledger_decrypt": {
+          "message": "ledger",
+          "key": "chain"
+        },
+        "mirror": "unavailable"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "indeterminate",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "unbound",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_plaintext_payload_hash_contradicts",
+      "note": "ledger plaintext carries another payload_hash than Core attests and than the recompute",
+      "setup": {
+        "ledger_message": "envelope_payload_hash_tampered",
+        "ledger_decrypt": {
+          "message": "ledger",
+          "key": "chain"
+        }
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "fail",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "fail",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "pass",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "local_decrypt",
+          "ledger_decrypt": "decrypted",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_plaintext_other_anchor",
+      "note": "ledger plaintext names another anchor request",
+      "setup": {
+        "ledger_message": "envelope_entity_other_anchor",
+        "ledger_decrypt": {
+          "message": "ledger",
+          "key": "chain"
+        }
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "fail",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "pass",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "local_decrypt",
+          "ledger_decrypt": "decrypted",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "local_plaintext_envelope_v1",
+      "note": "authenticated plaintext is envelope version 1: unsupported, never a mismatch",
+      "setup": {
+        "ledger_message": "envelope_v1",
+        "ledger_decrypt": {
+          "message": "ledger",
+          "key": "chain"
+        }
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "pass",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "local_decrypt",
+          "ledger_decrypt": "decrypted",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_record_payload_hash_differs",
+      "note": "Core's record contradicts the recompute from its own committed receipt",
+      "setup": {
+        "row": {
+          "payload_hash": "88888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"
+        }
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "fail",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "committed_receipt_resigned",
+      "note": "self-consistent committed receipt whose content differs from what was anchored",
+      "setup": {
+        "committed_receipt": "resigned_pointer"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "fail",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "fail",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_record_anchor_hash_differs",
+      "note": "Core's anchor_hash contradicts the recompute",
+      "setup": {
+        "row": {
+          "anchor_hash": "77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+        }
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "fail",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_envelope_anchor_hash_differs",
+      "note": "attested envelope anchor_hash contradicts the recompute",
+      "setup": {
+        "core_payload": "anchor_hash_altered"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "fail",
+          "triangulation.ingest_payload_anchor.envelope": "fail",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_envelope_version_1",
+      "note": "envelope version 1: unsupported_envelope",
+      "setup": {
+        "core_payload": "version_1"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_envelope_unknown_field",
+      "note": "envelope with an unknown field: unsupported_envelope",
+      "setup": {
+        "core_payload": "unknown_field"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_envelope_unavailable",
+      "note": "no envelope available: unsupported_envelope",
+      "setup": {
+        "core_payload": "null"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "anchor_not_published",
+      "note": "anchor request has no HCS message yet",
+      "setup": {
+        "row": {
+          "hcs_topic_id": null,
+          "hcs_transaction_id": null,
+          "hcs_message_id": null
+        }
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_anchor_forbidden",
+      "note": "Core refuses the anchor read",
+      "setup": {
+        "core_anchor": "forbidden"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "unavailable",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_anchor_response_invalid",
+      "note": "Core returns an anchor record that cannot be read",
+      "setup": {
+        "core_anchor": "invalid_response"
+      },
+      "expect": {
+        "consistency": "source_failed",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "fail",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "invalid",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "committed_receipt_not_object",
+      "note": "stored payload is JSON but not an object: not computable",
+      "setup": {
+        "committed_receipt": "not_object"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "unavailable",
+          "held_receipt": "not_supplied",
+          "payload_commitment": "not_computable"
+        }
+      }
+    },
+    {
+      "id": "committed_receipt_missing",
+      "note": "stored payload is missing",
+      "setup": {
+        "committed_receipt": "missing"
+      },
+      "expect": {
+        "consistency": "source_failed",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "fail",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "invalid",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "held_receipt_committed",
+      "note": "held receipt canonically identical to the committed receipt: bound",
+      "setup": {
+        "held_receipt": "committed"
+      },
+      "expect": {
+        "consistency": "consistent",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "pass",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "bound"
+        }
+      }
+    },
+    {
+      "id": "held_receipt_returned_matching",
+      "note": "returned receipt: anchor references match, content not bound",
+      "setup": {
+        "held_receipt": "returned_matching"
+      },
+      "expect": {
+        "consistency": "consistent",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "indeterminate",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "references_match"
+        }
+      }
+    },
+    {
+      "id": "held_receipt_other_anchor",
+      "note": "returned receipt references another payload_hash",
+      "setup": {
+        "held_receipt": "returned_other_payload_hash"
+      },
+      "expect": {
+        "consistency": "source_failed",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "fail",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "references_mismatch"
+        }
+      }
+    },
+    {
+      "id": "held_receipt_without_references",
+      "note": "returned receipt without anchor references: unbound",
+      "setup": {
+        "held_receipt": "returned_without_references"
+      },
+      "expect": {
+        "consistency": "consistent",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "indeterminate",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "unbound"
+        }
+      }
+    },
+    {
+      "id": "held_receipt_self_inconsistent",
+      "note": "held receipt fails self-consistency",
+      "setup": {
+        "held_receipt": "self_inconsistent"
+      },
+      "expect": {
+        "consistency": "source_failed",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "fail",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "self_inconsistent"
+        }
+      }
+    },
+    {
+      "id": "held_receipt_reference_unverified",
+      "note": "held receipt names a payload_hash the chain did not verify: not compared",
+      "setup": {
+        "row": {
+          "payload_hash": "88888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"
+        },
+        "held_receipt": "returned_other_payload_hash"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "fail",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "indeterminate",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "references_match"
+        }
+      }
+    },
+    {
+      "id": "ledger_metadata_consensus_differs",
+      "note": "Core's consensus timestamp differs from Mirror",
+      "setup": {
+        "core_tx": {
+          "consensus_timestamp": "1766059200.000000009"
+        }
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "fail",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "mirror_unavailable",
+      "note": "Mirror unavailable",
+      "setup": {
+        "mirror": "unavailable"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "mirror_other_bytes",
+      "note": "Mirror bytes differ from Core's message binding",
+      "setup": {
+        "mirror": "other_bytes"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "precedence_conflict_over_source_failed",
+      "note": "contradiction (anchor_hash) and source failure (held receipt names another payload_hash) together",
+      "setup": {
+        "row": {
+          "anchor_hash": "77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+        },
+        "held_receipt": "returned_other_payload_hash"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "fail",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "fail",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "references_mismatch"
+        }
+      }
+    },
+    {
+      "id": "precedence_source_failed_over_incomplete",
+      "note": "source failure with unavailable Mirror",
+      "setup": {
+        "mirror": "unavailable",
+        "held_receipt": "returned_other_payload_hash"
+      },
+      "expect": {
+        "consistency": "source_failed",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "fail",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "references_mismatch"
+        }
+      }
+    }
+  ]
+}

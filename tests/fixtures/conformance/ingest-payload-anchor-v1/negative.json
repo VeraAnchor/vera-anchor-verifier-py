@@ -1,0 +1,160 @@
+{
+  "set": "negative",
+  "cases": [
+    {
+      "id": "tampered_payload",
+      "claimed_payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe",
+      "payload_json": {
+        "v": "v1",
+        "kind": "ingest_receipt",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "hedera_network": "testnet",
+        "mode": "register_and_anchor",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "version_label": null,
+          "program": null
+        },
+        "rules": {
+          "path_normalization": "posix_rel_no_dotdot",
+          "follow_symlinks": false,
+          "redact_paths": false,
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "merkle_rule": "dup_last_on_odd"
+        },
+        "evidence": {
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "item_count": 4,
+          "total_bytes": 1024
+        },
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        }
+      },
+      "recomputed_payload_hash": "3c0e09edb539c894d786db340c8a415135f55bd93859c04b0c4e1ae338a77c67af86315bef3765d1dd3e3d6218c88047bd5054fe701a9db9ccb1aa1dbf143c02",
+      "expect": "mismatch"
+    },
+    {
+      "id": "non_canonical_text_hashed_raw",
+      "payload_json_text": "{\"mode\":\"register_and_anchor\",\"kind\":\"ingest_receipt\",\"v\":\"v1\"}",
+      "sha3_512_of_raw_text": "d5ef9de92c06fc1c558c7ea177a01f419354f1ada26743e619d060873c4f85a968864a1c9d0253515a421bbb3c71c0fe7f723bf6e9e141afe1e6e1ff79a514af",
+      "payload_hash": "bb0b1cb74e8d13725a6676c79c05d2bb3e7043401a1af2bf0f4aa9f577f519a65b80f763e35d8e56eedd1b0b56130ec5a797854a437697b606a28e79cbad017d",
+      "expect": "mismatch: verifier must canonicalize (parse+sort+strip), never hash raw text"
+    },
+    {
+      "id": "canonical_without_strip",
+      "payload_json": {
+        "v": "v1",
+        "kind": "ingest_receipt",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "hedera_network": "testnet",
+        "mode": "register_and_anchor",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "version_label": null,
+          "program": null
+        },
+        "rules": {
+          "path_normalization": "posix_rel_no_dotdot",
+          "follow_symlinks": false,
+          "redact_paths": false,
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "merkle_rule": "dup_last_on_odd"
+        },
+        "evidence": {
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "item_count": 3,
+          "total_bytes": 1024
+        },
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        }
+      },
+      "sha3_512_of_canonical_unstripped": "2db8dece0b165b1f4ad97d9acab3b3afb8b1e163bbcda12423fa4938b59b94dcec235ece21d74be26e5772f47bd10dfb1bec76a7b8c73d7ec6035f20f7451a65",
+      "payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe",
+      "expect": "mismatch: IGNORE_HASH_KEYS strip is required"
+    },
+    {
+      "id": "envelope_version_1",
+      "envelope_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":1},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe\",\"payload_bytes\":1223,\"anchor_hash\":\"a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b\"}}",
+      "core_validator_valid": true,
+      "core_validator_errors": [],
+      "hcs_data_hash": "059356321946cc09698b527665f9992b824f7860130b35c1cf92cefee28a6de7eaf4975e26285a1b05652b1cc336ce59df6229eeccff2914be101b78005c3300",
+      "recomputed_anchor_hash_from_envelope": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "envelope_anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "expect": "SDK: unsupported_version/unsupported_schema (note core_validator_valid)"
+    },
+    {
+      "id": "envelope_version_3",
+      "envelope_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":3},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe\",\"payload_bytes\":1223,\"anchor_hash\":\"a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b\"}}",
+      "core_validator_valid": true,
+      "core_validator_errors": [],
+      "hcs_data_hash": "059356321946cc09698b527665f9992b824f7860130b35c1cf92cefee28a6de7eaf4975e26285a1b05652b1cc336ce59df6229eeccff2914be101b78005c3300",
+      "recomputed_anchor_hash_from_envelope": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "envelope_anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "expect": "SDK: unsupported_version/unsupported_schema (note core_validator_valid)"
+    },
+    {
+      "id": "envelope_wrong_name",
+      "envelope_plaintext_utf8": "{\"_schema\":{\"name\":\"core:somethingElse\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe\",\"payload_bytes\":1223,\"anchor_hash\":\"a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b\"}}",
+      "core_validator_valid": true,
+      "core_validator_errors": [],
+      "hcs_data_hash": "059356321946cc09698b527665f9992b824f7860130b35c1cf92cefee28a6de7eaf4975e26285a1b05652b1cc336ce59df6229eeccff2914be101b78005c3300",
+      "recomputed_anchor_hash_from_envelope": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "envelope_anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "expect": "SDK: unsupported_version/unsupported_schema (note core_validator_valid)"
+    },
+    {
+      "id": "envelope_payload_tampered_payload_hash",
+      "envelope_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\",\"payload_bytes\":1223,\"anchor_hash\":\"a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b\"}}",
+      "core_validator_valid": true,
+      "core_validator_errors": [],
+      "hcs_data_hash": "3b0d5ca514c32fe61ce2542e64b9eed198d4cf8784e4b5a5af93e772d00343473e007b03650801f2eeabc615b1bb6958aeb4d90dfebbbc9b065966ddca7a9527",
+      "recomputed_anchor_hash_from_envelope": "5fc0cc5afdbc03901e33cb111fb41d0687b31d76fbcbfee0e1376ac267af290239e17e74727a72be28929d35c9619d997393c5f47d0cd40e1233d5ec7adfb5b2",
+      "envelope_anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "expect": "SDK: mismatch/malformed"
+    },
+    {
+      "id": "envelope_unknown_field",
+      "envelope_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe\",\"payload_bytes\":1223,\"anchor_hash\":\"a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b\",\"extra\":1}}",
+      "core_validator_valid": false,
+      "core_validator_errors": [
+        "\"payload.extra\" is not allowed"
+      ],
+      "hcs_data_hash": "1f4a337d83a5bbb338b36848257fe63ca12023fd3fe31a1626a6cc312bb70697143b3853ac0749b0e3307df7ad93863f775bd8ab86f4f15875b03d2b184aedd6",
+      "recomputed_anchor_hash_from_envelope": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "envelope_anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+      "expect": "SDK: mismatch/malformed"
+    },
+    {
+      "id": "envelope_truncated_1",
+      "envelope_plaintext_utf8": "{",
+      "json_parses": false,
+      "expect": "malformed"
+    },
+    {
+      "id": "envelope_truncated_544",
+      "envelope_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a",
+      "json_parses": false,
+      "expect": "malformed"
+    },
+    {
+      "id": "envelope_truncated_1087",
+      "envelope_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe\",\"payload_bytes\":1223,\"anchor_hash\":\"a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b\"}",
+      "json_parses": false,
+      "expect": "malformed"
+    }
+  ]
+}

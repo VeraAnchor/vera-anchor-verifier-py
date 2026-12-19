@@ -1,0 +1,165 @@
+{
+  "set": "anchor_hash_and_envelope_v2",
+  "fixed_now_for__ts": "2026-12-18T12:00:00.000Z",
+  "cases": [
+    {
+      "id": "receipt_minimal",
+      "from_payload_hash_case": "receipt_minimal",
+      "anchor_request_row": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "anchor_kind": "custom",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "hedera_network": "testnet",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe",
+        "payload_bytes": 1223,
+        "anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+        "leaf_id": "44444444-4444-4444-8444-444444444444",
+        "leaf_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected": {
+        "anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+        "envelope": {
+          "_schema": {
+            "name": "core:merkleAnchorEventEnvelope",
+            "version": 2
+          },
+          "_type": "merkle_payload_anchor",
+          "_entity_id": "33333333-3333-4333-8333-333333333333:2026-12-18",
+          "_ts": "2026-12-18T12:00:00.000Z",
+          "payload": {
+            "event": "merkle_payload_anchor",
+            "anchor_kind": "custom",
+            "proof_date": "2026-12-18T00:00:00.000Z",
+            "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+            "hedera_network": "testnet",
+            "payload_type": "ingest_receipt_v1",
+            "payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe",
+            "payload_bytes": 1223,
+            "anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+            "leaf_id": "44444444-4444-4444-8444-444444444444",
+            "leaf_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "status": "publishing",
+            "hash": "e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b"
+          }
+        },
+        "envelope_payload_hash_field": "e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b",
+        "envelope_payload_hash_rule": "computeHashExcluding({kind,_schema,_type,_entity_id,payload: payload_without_hash}) -> only payload_without_hash is hashed (status stripped)",
+        "hcs_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe\",\"payload_bytes\":1223,\"anchor_hash\":\"a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"e72a53219e66ca42c583c2130c25a48631df4e42542413c84af938e7c6fd55b4cfcfc3870ce9bb366792a802546a0af64522fa4316f02675e629446a7966821b\"}}",
+        "hcs_plaintext_sha256": "591d311084111f9a97c309a1399199b0ba9f2a380f86cabaf87ce3473b40028e",
+        "hcs_plaintext_sha3_512": "3b0ec8ca8a8eaf1670d734287fbc3d5ef9d60864a8f21e3b27eff7c1745c0f245601b12afb3e37487f883f271bf5388b3eb2d202a774bf03fb03572c9ccd1716",
+        "hcs_data_hash": "059356321946cc09698b527665f9992b824f7860130b35c1cf92cefee28a6de7eaf4975e26285a1b05652b1cc336ce59df6229eeccff2914be101b78005c3300",
+        "hcs_data_hash_rule": "computeHashExcluding(envelope.payload incl. hash field, IGNORE_HASH_KEYS) (hederaService.js:4857-4861)",
+        "hcs_idempotency_key": "testnet:33333333-3333-4333-8333-333333333333:2026-12-18",
+        "hcs_message_bytes": "NOT computable: JSON.stringify({iv,tag,ciphertext}) under random IV + topic DEK"
+      }
+    },
+    {
+      "id": "receipt_metadata_ignored_keys",
+      "from_payload_hash_case": "receipt_metadata_ignored_keys",
+      "anchor_request_row": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "anchor_kind": "custom",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "hedera_network": "testnet",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "5df23750f323a1f0b6c424bf836a7280e5cd12704260f33cd5c5ff026ab5fbaaa25764a132fe4669983e91a225f5f659bfee1fdff1472f5d14ac849c705f82d6",
+        "payload_bytes": 1498,
+        "anchor_hash": "b8c8e606b595207916409353c4a389604408b83743c74d95b752c731504eda01e44283ecbf40185f18ae43f85752936f9811da85351d24a128068a8d747cec9e",
+        "leaf_id": "44444444-4444-4444-8444-444444444444",
+        "leaf_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected": {
+        "anchor_hash": "b8c8e606b595207916409353c4a389604408b83743c74d95b752c731504eda01e44283ecbf40185f18ae43f85752936f9811da85351d24a128068a8d747cec9e",
+        "envelope": {
+          "_schema": {
+            "name": "core:merkleAnchorEventEnvelope",
+            "version": 2
+          },
+          "_type": "merkle_payload_anchor",
+          "_entity_id": "33333333-3333-4333-8333-333333333333:2026-12-18",
+          "_ts": "2026-12-18T12:00:00.000Z",
+          "payload": {
+            "event": "merkle_payload_anchor",
+            "anchor_kind": "custom",
+            "proof_date": "2026-12-18T00:00:00.000Z",
+            "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+            "hedera_network": "testnet",
+            "payload_type": "ingest_receipt_v1",
+            "payload_hash": "5df23750f323a1f0b6c424bf836a7280e5cd12704260f33cd5c5ff026ab5fbaaa25764a132fe4669983e91a225f5f659bfee1fdff1472f5d14ac849c705f82d6",
+            "payload_bytes": 1498,
+            "anchor_hash": "b8c8e606b595207916409353c4a389604408b83743c74d95b752c731504eda01e44283ecbf40185f18ae43f85752936f9811da85351d24a128068a8d747cec9e",
+            "leaf_id": "44444444-4444-4444-8444-444444444444",
+            "leaf_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "status": "publishing",
+            "hash": "a834d0309f8df2b5dfa7e6d8d8098243081d60fe999bc06cf7c7f06458aac3e45dd45bdf774add82176a7a80f55c4a03e6bb52825ace5a91561630a24839a93a"
+          }
+        },
+        "envelope_payload_hash_field": "a834d0309f8df2b5dfa7e6d8d8098243081d60fe999bc06cf7c7f06458aac3e45dd45bdf774add82176a7a80f55c4a03e6bb52825ace5a91561630a24839a93a",
+        "envelope_payload_hash_rule": "computeHashExcluding({kind,_schema,_type,_entity_id,payload: payload_without_hash}) -> only payload_without_hash is hashed (status stripped)",
+        "hcs_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"ingest_receipt_v1\",\"payload_hash\":\"5df23750f323a1f0b6c424bf836a7280e5cd12704260f33cd5c5ff026ab5fbaaa25764a132fe4669983e91a225f5f659bfee1fdff1472f5d14ac849c705f82d6\",\"payload_bytes\":1498,\"anchor_hash\":\"b8c8e606b595207916409353c4a389604408b83743c74d95b752c731504eda01e44283ecbf40185f18ae43f85752936f9811da85351d24a128068a8d747cec9e\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"a834d0309f8df2b5dfa7e6d8d8098243081d60fe999bc06cf7c7f06458aac3e45dd45bdf774add82176a7a80f55c4a03e6bb52825ace5a91561630a24839a93a\"}}",
+        "hcs_plaintext_sha256": "47a68a09c73c5ba891ed85596947f023de80a94dd3556ab4b73aefa899f2aad2",
+        "hcs_plaintext_sha3_512": "5b6afae606a31f90cf0a988e343a65405703421558e7e60589d9ff46a389299c383e4d7e52bef285f120ae3d70c2e5415171f0cd908f894c4ec5d1b00876dbf6",
+        "hcs_data_hash": "70563b43ff09fa1c9463b59dac2e5cefa5f23dd8b954c66a0e3fc5cb919207ad246d6842294628723757d3db10a4c978892670bba23e2b2540cb7115d0f17463",
+        "hcs_data_hash_rule": "computeHashExcluding(envelope.payload incl. hash field, IGNORE_HASH_KEYS) (hederaService.js:4857-4861)",
+        "hcs_idempotency_key": "testnet:33333333-3333-4333-8333-333333333333:2026-12-18",
+        "hcs_message_bytes": "NOT computable: JSON.stringify({iv,tag,ciphertext}) under random IV + topic DEK"
+      }
+    },
+    {
+      "id": "top_level_payload_key",
+      "from_payload_hash_case": "top_level_payload_key",
+      "anchor_request_row": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "anchor_kind": "custom",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "hedera_network": "testnet",
+        "payload_type": "json",
+        "payload_hash": "c9a6cb6de7eade2b826bdf037b53d731787039c07a68060d340e805d65eb181cdb8f8ff65c3b1196a4f6019f35f4527e5a4c409f62c7d371cb13eb7b7b50b3c3",
+        "payload_bytes": 25,
+        "anchor_hash": "a244cc796cbec0397699492d15208ed2585c9efd5c0c221c8c12704a33219afcc284f49718d9a897564c62ec9f0cdcb65b9545ddee3892f2634e0f1ab2594697",
+        "leaf_id": "44444444-4444-4444-8444-444444444444",
+        "leaf_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected": {
+        "anchor_hash": "a244cc796cbec0397699492d15208ed2585c9efd5c0c221c8c12704a33219afcc284f49718d9a897564c62ec9f0cdcb65b9545ddee3892f2634e0f1ab2594697",
+        "envelope": {
+          "_schema": {
+            "name": "core:merkleAnchorEventEnvelope",
+            "version": 2
+          },
+          "_type": "merkle_payload_anchor",
+          "_entity_id": "33333333-3333-4333-8333-333333333333:2026-12-18",
+          "_ts": "2026-12-18T12:00:00.000Z",
+          "payload": {
+            "event": "merkle_payload_anchor",
+            "anchor_kind": "custom",
+            "proof_date": "2026-12-18T00:00:00.000Z",
+            "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+            "hedera_network": "testnet",
+            "payload_type": "json",
+            "payload_hash": "c9a6cb6de7eade2b826bdf037b53d731787039c07a68060d340e805d65eb181cdb8f8ff65c3b1196a4f6019f35f4527e5a4c409f62c7d371cb13eb7b7b50b3c3",
+            "payload_bytes": 25,
+            "anchor_hash": "a244cc796cbec0397699492d15208ed2585c9efd5c0c221c8c12704a33219afcc284f49718d9a897564c62ec9f0cdcb65b9545ddee3892f2634e0f1ab2594697",
+            "leaf_id": "44444444-4444-4444-8444-444444444444",
+            "leaf_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "status": "publishing",
+            "hash": "7ced7179984a33cf40e7294ce50765beedadf4c1b384ede3ec3be052a0180cbe1508822c9507fc9f4f7ddcb26c8ee11609646c296f08587702cf1ae3eeecdda9"
+          }
+        },
+        "envelope_payload_hash_field": "7ced7179984a33cf40e7294ce50765beedadf4c1b384ede3ec3be052a0180cbe1508822c9507fc9f4f7ddcb26c8ee11609646c296f08587702cf1ae3eeecdda9",
+        "envelope_payload_hash_rule": "computeHashExcluding({kind,_schema,_type,_entity_id,payload: payload_without_hash}) -> only payload_without_hash is hashed (status stripped)",
+        "hcs_plaintext_utf8": "{\"_schema\":{\"name\":\"core:merkleAnchorEventEnvelope\",\"version\":2},\"_type\":\"merkle_payload_anchor\",\"_entity_id\":\"33333333-3333-4333-8333-333333333333:2026-12-18\",\"_ts\":\"2026-12-18T12:00:00.000Z\",\"payload\":{\"event\":\"merkle_payload_anchor\",\"anchor_kind\":\"custom\",\"proof_date\":\"2026-12-18T00:00:00.000Z\",\"domain\":\"hf:ingest|org:11111111-1111-4111-8111-111111111111\",\"hedera_network\":\"testnet\",\"payload_type\":\"json\",\"payload_hash\":\"c9a6cb6de7eade2b826bdf037b53d731787039c07a68060d340e805d65eb181cdb8f8ff65c3b1196a4f6019f35f4527e5a4c409f62c7d371cb13eb7b7b50b3c3\",\"payload_bytes\":25,\"anchor_hash\":\"a244cc796cbec0397699492d15208ed2585c9efd5c0c221c8c12704a33219afcc284f49718d9a897564c62ec9f0cdcb65b9545ddee3892f2634e0f1ab2594697\",\"leaf_id\":\"44444444-4444-4444-8444-444444444444\",\"leaf_hash\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"status\":\"publishing\",\"hash\":\"7ced7179984a33cf40e7294ce50765beedadf4c1b384ede3ec3be052a0180cbe1508822c9507fc9f4f7ddcb26c8ee11609646c296f08587702cf1ae3eeecdda9\"}}",
+        "hcs_plaintext_sha256": "4138c40ae6ca45521aa2f388d8f34fe0d6c7e32cc100bfe3e560b1b714442f3c",
+        "hcs_plaintext_sha3_512": "c8b6fb830922a4d962dd6f4a503375f08814b93b6f2e0cf31ad5c9c56bf18892aa23893b5d80bb01a239ca17f59e318ee9c741fd787003f5699a1ab8103f5178",
+        "hcs_data_hash": "236ebca08a6209aa8ec6bb0ddf775f1afeb94e5ab8f56721eb3f856b962961eed04b7492ce40f3ab21cd9018465849fb87ca22a1e552e282d066984e407fc98e",
+        "hcs_data_hash_rule": "computeHashExcluding(envelope.payload incl. hash field, IGNORE_HASH_KEYS) (hederaService.js:4857-4861)",
+        "hcs_idempotency_key": "testnet:33333333-3333-4333-8333-333333333333:2026-12-18",
+        "hcs_message_bytes": "NOT computable: JSON.stringify({iv,tag,ciphertext}) under random IV + topic DEK"
+      }
+    }
+  ]
+}

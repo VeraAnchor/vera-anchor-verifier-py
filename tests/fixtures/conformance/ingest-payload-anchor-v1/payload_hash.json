@@ -1,0 +1,1124 @@
+{
+  "set": "payload_hash",
+  "algorithm": "sha3-512 hex lower",
+  "ignore_hash_keys": [
+    "data_hash",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "status",
+    "timestamp",
+    "captured_at",
+    "host",
+    "hts_transaction_id",
+    "hcs_transaction_id",
+    "hcs_topic_id",
+    "verified_on_mirror",
+    "mirror_verified_at",
+    "payer_account_id",
+    "valid_start_timestamp",
+    "consensus_timestamp",
+    "sequence_number",
+    "message_id",
+    "id",
+    "batch_group_id",
+    "idempotency_key",
+    "memo",
+    "_ts",
+    "traceId",
+    "requestId",
+    "_entity_id",
+    "matrix_path",
+    "output_directory",
+    "_input_object"
+  ],
+  "cases": [
+    {
+      "id": "receipt_minimal",
+      "note": "synthetic ingest_receipt_v1 shape (hex values are placeholders); evidence.idempotency_key is stripped",
+      "ignored_keys_present": true,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "v": "v1",
+          "kind": "ingest_receipt",
+          "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+          "hedera_network": "testnet",
+          "mode": "register_and_anchor",
+          "identity": {
+            "object_key": "demo/object-1",
+            "object_kind": "dataset",
+            "version_label": null,
+            "program": null
+          },
+          "rules": {
+            "path_normalization": "posix_rel_no_dotdot",
+            "follow_symlinks": false,
+            "redact_paths": false,
+            "normalize_line_endings": false,
+            "ordering": "deterministic_sort_v1",
+            "merkle_rule": "dup_last_on_odd"
+          },
+          "evidence": {
+            "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+            "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+            "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+            "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+            "item_count": 3,
+            "total_bytes": 1024
+          },
+          "anchor": {
+            "domain": "hf:ingest",
+            "proof_date": "2026-12-18"
+          }
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "evidence": {
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "item_count": 3,
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "total_bytes": 1024
+        },
+        "hedera_network": "testnet",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "program": null,
+          "version_label": null
+        },
+        "kind": "ingest_receipt",
+        "mode": "register_and_anchor",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "rules": {
+          "follow_symlinks": false,
+          "merkle_rule": "dup_last_on_odd",
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "path_normalization": "posix_rel_no_dotdot",
+          "redact_paths": false
+        },
+        "v": "v1"
+      },
+      "stripped_canonical": "{\"anchor\":{\"domain\":\"hf:ingest\",\"proof_date\":\"2026-12-18\"},\"evidence\":{\"bundle_digest\":\"33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333\",\"fingerprint\":\"22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222\",\"item_count\":3,\"merkle_root\":\"44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444\",\"total_bytes\":1024},\"hedera_network\":\"testnet\",\"identity\":{\"object_key\":\"demo/object-1\",\"object_kind\":\"dataset\",\"program\":null,\"version_label\":null},\"kind\":\"ingest_receipt\",\"mode\":\"register_and_anchor\",\"receipt_id\":\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"rules\":{\"follow_symlinks\":false,\"merkle_rule\":\"dup_last_on_odd\",\"normalize_line_endings\":false,\"ordering\":\"deterministic_sort_v1\",\"path_normalization\":\"posix_rel_no_dotdot\",\"redact_paths\":false},\"v\":\"v1\"}",
+      "expected": {
+        "payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe",
+        "payload_bytes": 1223,
+        "anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe"
+      },
+      "stored_payload_json": {
+        "v": "v1",
+        "kind": "ingest_receipt",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "hedera_network": "testnet",
+        "mode": "register_and_anchor",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "version_label": null,
+          "program": null
+        },
+        "rules": {
+          "path_normalization": "posix_rel_no_dotdot",
+          "follow_symlinks": false,
+          "redact_paths": false,
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "merkle_rule": "dup_last_on_odd"
+        },
+        "evidence": {
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "item_count": 3,
+          "total_bytes": 1024
+        },
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        }
+      }
+    },
+    {
+      "id": "receipt_without_idempotency_key_same_hash",
+      "note": "must equal receipt_minimal.payload_hash: idempotency_key is not committed",
+      "ignored_keys_present": false,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "v": "v1",
+          "kind": "ingest_receipt",
+          "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+          "hedera_network": "testnet",
+          "mode": "register_and_anchor",
+          "identity": {
+            "object_key": "demo/object-1",
+            "object_kind": "dataset",
+            "version_label": null,
+            "program": null
+          },
+          "rules": {
+            "path_normalization": "posix_rel_no_dotdot",
+            "follow_symlinks": false,
+            "redact_paths": false,
+            "normalize_line_endings": false,
+            "ordering": "deterministic_sort_v1",
+            "merkle_rule": "dup_last_on_odd"
+          },
+          "evidence": {
+            "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+            "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+            "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+            "item_count": 3,
+            "total_bytes": 1024
+          },
+          "anchor": {
+            "domain": "hf:ingest",
+            "proof_date": "2026-12-18"
+          }
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "evidence": {
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "item_count": 3,
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "total_bytes": 1024
+        },
+        "hedera_network": "testnet",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "program": null,
+          "version_label": null
+        },
+        "kind": "ingest_receipt",
+        "mode": "register_and_anchor",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "rules": {
+          "follow_symlinks": false,
+          "merkle_rule": "dup_last_on_odd",
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "path_normalization": "posix_rel_no_dotdot",
+          "redact_paths": false
+        },
+        "v": "v1"
+      },
+      "stripped_canonical": "{\"anchor\":{\"domain\":\"hf:ingest\",\"proof_date\":\"2026-12-18\"},\"evidence\":{\"bundle_digest\":\"33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333\",\"fingerprint\":\"22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222\",\"item_count\":3,\"merkle_root\":\"44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444\",\"total_bytes\":1024},\"hedera_network\":\"testnet\",\"identity\":{\"object_key\":\"demo/object-1\",\"object_kind\":\"dataset\",\"program\":null,\"version_label\":null},\"kind\":\"ingest_receipt\",\"mode\":\"register_and_anchor\",\"receipt_id\":\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"rules\":{\"follow_symlinks\":false,\"merkle_rule\":\"dup_last_on_odd\",\"normalize_line_endings\":false,\"ordering\":\"deterministic_sort_v1\",\"path_normalization\":\"posix_rel_no_dotdot\",\"redact_paths\":false},\"v\":\"v1\"}",
+      "expected": {
+        "payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe",
+        "payload_bytes": 1074,
+        "anchor_hash": "a35584dc888d29038c687d7260487f93fff435aa0ec0aa6779daf69d6380c677bc73b69cdeb40e386a337580f3255e67c8773147fc7523dc0d90a1b95ed1b15a",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "7a051e3347a6890888dd678ef94c4cc4c1cf2202d66b0fcbe3d74950c2a5212957dc9a8830066a9c2df517ad43cbe11819a4b863a62d65aaec100061b8ad15fe"
+      },
+      "stored_payload_json": {
+        "v": "v1",
+        "kind": "ingest_receipt",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "hedera_network": "testnet",
+        "mode": "register_and_anchor",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "version_label": null,
+          "program": null
+        },
+        "rules": {
+          "path_normalization": "posix_rel_no_dotdot",
+          "follow_symlinks": false,
+          "redact_paths": false,
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "merkle_rule": "dup_last_on_odd"
+        },
+        "evidence": {
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "item_count": 3,
+          "total_bytes": 1024
+        },
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        }
+      }
+    },
+    {
+      "id": "receipt_metadata_ignored_keys",
+      "note": "user metadata with ignored key names at depths 1-4 and inside arrays: all removed recursively",
+      "ignored_keys_present": true,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "v": "v1",
+          "kind": "ingest_receipt",
+          "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+          "hedera_network": "testnet",
+          "mode": "register_and_anchor",
+          "identity": {
+            "object_key": "demo/object-1",
+            "object_kind": "dataset",
+            "version_label": null,
+            "program": null
+          },
+          "rules": {
+            "path_normalization": "posix_rel_no_dotdot",
+            "follow_symlinks": false,
+            "redact_paths": false,
+            "normalize_line_endings": false,
+            "ordering": "deterministic_sort_v1",
+            "merkle_rule": "dup_last_on_odd"
+          },
+          "evidence": {
+            "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+            "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+            "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+            "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+            "item_count": 3,
+            "total_bytes": 1024
+          },
+          "anchor": {
+            "domain": "hf:ingest",
+            "proof_date": "2026-12-18"
+          },
+          "metadata": {
+            "id": "user-id-1",
+            "status": "draft",
+            "title": "kept",
+            "timestamp": "2026-01-01",
+            "host": "h",
+            "memo": "m",
+            "nested": {
+              "created_at": "x",
+              "idempotency_key": "y",
+              "keep": 1,
+              "deeper": {
+                "sequence_number": 5,
+                "message_id": "q",
+                "value": "kept"
+              }
+            },
+            "list": [
+              {
+                "id": 1,
+                "v": "a"
+              },
+              {
+                "_ts": 2,
+                "v": "b"
+              }
+            ]
+          }
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "evidence": {
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "item_count": 3,
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "total_bytes": 1024
+        },
+        "hedera_network": "testnet",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "program": null,
+          "version_label": null
+        },
+        "kind": "ingest_receipt",
+        "metadata": {
+          "list": [
+            {
+              "v": "a"
+            },
+            {
+              "v": "b"
+            }
+          ],
+          "nested": {
+            "deeper": {
+              "value": "kept"
+            },
+            "keep": 1
+          },
+          "title": "kept"
+        },
+        "mode": "register_and_anchor",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "rules": {
+          "follow_symlinks": false,
+          "merkle_rule": "dup_last_on_odd",
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "path_normalization": "posix_rel_no_dotdot",
+          "redact_paths": false
+        },
+        "v": "v1"
+      },
+      "stripped_canonical": "{\"anchor\":{\"domain\":\"hf:ingest\",\"proof_date\":\"2026-12-18\"},\"evidence\":{\"bundle_digest\":\"33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333\",\"fingerprint\":\"22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222\",\"item_count\":3,\"merkle_root\":\"44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444\",\"total_bytes\":1024},\"hedera_network\":\"testnet\",\"identity\":{\"object_key\":\"demo/object-1\",\"object_kind\":\"dataset\",\"program\":null,\"version_label\":null},\"kind\":\"ingest_receipt\",\"metadata\":{\"list\":[{\"v\":\"a\"},{\"v\":\"b\"}],\"nested\":{\"deeper\":{\"value\":\"kept\"},\"keep\":1},\"title\":\"kept\"},\"mode\":\"register_and_anchor\",\"receipt_id\":\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"rules\":{\"follow_symlinks\":false,\"merkle_rule\":\"dup_last_on_odd\",\"normalize_line_endings\":false,\"ordering\":\"deterministic_sort_v1\",\"path_normalization\":\"posix_rel_no_dotdot\",\"redact_paths\":false},\"v\":\"v1\"}",
+      "expected": {
+        "payload_hash": "5df23750f323a1f0b6c424bf836a7280e5cd12704260f33cd5c5ff026ab5fbaaa25764a132fe4669983e91a225f5f659bfee1fdff1472f5d14ac849c705f82d6",
+        "payload_bytes": 1498,
+        "anchor_hash": "b8c8e606b595207916409353c4a389604408b83743c74d95b752c731504eda01e44283ecbf40185f18ae43f85752936f9811da85351d24a128068a8d747cec9e",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "5df23750f323a1f0b6c424bf836a7280e5cd12704260f33cd5c5ff026ab5fbaaa25764a132fe4669983e91a225f5f659bfee1fdff1472f5d14ac849c705f82d6"
+      },
+      "stored_payload_json": {
+        "v": "v1",
+        "kind": "ingest_receipt",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "hedera_network": "testnet",
+        "mode": "register_and_anchor",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "version_label": null,
+          "program": null
+        },
+        "rules": {
+          "path_normalization": "posix_rel_no_dotdot",
+          "follow_symlinks": false,
+          "redact_paths": false,
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "merkle_rule": "dup_last_on_odd"
+        },
+        "evidence": {
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "item_count": 3,
+          "total_bytes": 1024
+        },
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "metadata": {
+          "id": "user-id-1",
+          "status": "draft",
+          "title": "kept",
+          "timestamp": "2026-01-01",
+          "host": "h",
+          "memo": "m",
+          "nested": {
+            "created_at": "x",
+            "idempotency_key": "y",
+            "keep": 1,
+            "deeper": {
+              "sequence_number": 5,
+              "message_id": "q",
+              "value": "kept"
+            }
+          },
+          "list": [
+            {
+              "id": 1,
+              "v": "a"
+            },
+            {
+              "_ts": 2,
+              "v": "b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "receipt_metadata_ignored_keys_variant_same_hash",
+      "note": "only ignored-key VALUES differ from receipt_metadata_ignored_keys -> identical payload_hash (tamper-blind by design)",
+      "ignored_keys_present": true,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "v": "v1",
+          "kind": "ingest_receipt",
+          "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+          "hedera_network": "testnet",
+          "mode": "register_and_anchor",
+          "identity": {
+            "object_key": "demo/object-1",
+            "object_kind": "dataset",
+            "version_label": null,
+            "program": null
+          },
+          "rules": {
+            "path_normalization": "posix_rel_no_dotdot",
+            "follow_symlinks": false,
+            "redact_paths": false,
+            "normalize_line_endings": false,
+            "ordering": "deterministic_sort_v1",
+            "merkle_rule": "dup_last_on_odd"
+          },
+          "evidence": {
+            "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+            "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+            "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+            "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+            "item_count": 3,
+            "total_bytes": 1024
+          },
+          "anchor": {
+            "domain": "hf:ingest",
+            "proof_date": "2026-12-18"
+          },
+          "metadata": {
+            "id": "DIFFERENT",
+            "status": "final",
+            "title": "kept",
+            "timestamp": "other",
+            "host": "h2",
+            "memo": "m2",
+            "nested": {
+              "created_at": "z",
+              "idempotency_key": "w",
+              "keep": 1,
+              "deeper": {
+                "sequence_number": 999,
+                "message_id": "r",
+                "value": "kept"
+              }
+            },
+            "list": [
+              {
+                "id": 2,
+                "v": "a"
+              },
+              {
+                "_ts": 3,
+                "v": "b"
+              }
+            ]
+          }
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "evidence": {
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "item_count": 3,
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "total_bytes": 1024
+        },
+        "hedera_network": "testnet",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "program": null,
+          "version_label": null
+        },
+        "kind": "ingest_receipt",
+        "metadata": {
+          "list": [
+            {
+              "v": "a"
+            },
+            {
+              "v": "b"
+            }
+          ],
+          "nested": {
+            "deeper": {
+              "value": "kept"
+            },
+            "keep": 1
+          },
+          "title": "kept"
+        },
+        "mode": "register_and_anchor",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "rules": {
+          "follow_symlinks": false,
+          "merkle_rule": "dup_last_on_odd",
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "path_normalization": "posix_rel_no_dotdot",
+          "redact_paths": false
+        },
+        "v": "v1"
+      },
+      "stripped_canonical": "{\"anchor\":{\"domain\":\"hf:ingest\",\"proof_date\":\"2026-12-18\"},\"evidence\":{\"bundle_digest\":\"33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333\",\"fingerprint\":\"22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222\",\"item_count\":3,\"merkle_root\":\"44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444\",\"total_bytes\":1024},\"hedera_network\":\"testnet\",\"identity\":{\"object_key\":\"demo/object-1\",\"object_kind\":\"dataset\",\"program\":null,\"version_label\":null},\"kind\":\"ingest_receipt\",\"metadata\":{\"list\":[{\"v\":\"a\"},{\"v\":\"b\"}],\"nested\":{\"deeper\":{\"value\":\"kept\"},\"keep\":1},\"title\":\"kept\"},\"mode\":\"register_and_anchor\",\"receipt_id\":\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"rules\":{\"follow_symlinks\":false,\"merkle_rule\":\"dup_last_on_odd\",\"normalize_line_endings\":false,\"ordering\":\"deterministic_sort_v1\",\"path_normalization\":\"posix_rel_no_dotdot\",\"redact_paths\":false},\"v\":\"v1\"}",
+      "expected": {
+        "payload_hash": "5df23750f323a1f0b6c424bf836a7280e5cd12704260f33cd5c5ff026ab5fbaaa25764a132fe4669983e91a225f5f659bfee1fdff1472f5d14ac849c705f82d6",
+        "payload_bytes": 1497,
+        "anchor_hash": "b8c8e606b595207916409353c4a389604408b83743c74d95b752c731504eda01e44283ecbf40185f18ae43f85752936f9811da85351d24a128068a8d747cec9e",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "5df23750f323a1f0b6c424bf836a7280e5cd12704260f33cd5c5ff026ab5fbaaa25764a132fe4669983e91a225f5f659bfee1fdff1472f5d14ac849c705f82d6"
+      },
+      "stored_payload_json": {
+        "v": "v1",
+        "kind": "ingest_receipt",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "hedera_network": "testnet",
+        "mode": "register_and_anchor",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "version_label": null,
+          "program": null
+        },
+        "rules": {
+          "path_normalization": "posix_rel_no_dotdot",
+          "follow_symlinks": false,
+          "redact_paths": false,
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "merkle_rule": "dup_last_on_odd"
+        },
+        "evidence": {
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "item_count": 3,
+          "total_bytes": 1024
+        },
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "metadata": {
+          "id": "DIFFERENT",
+          "status": "final",
+          "title": "kept",
+          "timestamp": "other",
+          "host": "h2",
+          "memo": "m2",
+          "nested": {
+            "created_at": "z",
+            "idempotency_key": "w",
+            "keep": 1,
+            "deeper": {
+              "sequence_number": 999,
+              "message_id": "r",
+              "value": "kept"
+            }
+          },
+          "list": [
+            {
+              "id": 2,
+              "v": "a"
+            },
+            {
+              "_ts": 3,
+              "v": "b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "receipt_with_core_receipt_anchor",
+      "note": "returned-receipt-like shape: id/status/hcs_topic_id/hcs_transaction_id/created_at are stripped; anchor_hash/payload_hash/hcs_message_id are not",
+      "ignored_keys_present": true,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "v": "v1",
+          "kind": "ingest_receipt",
+          "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+          "hedera_network": "testnet",
+          "mode": "register_and_anchor",
+          "identity": {
+            "object_key": "demo/object-1",
+            "object_kind": "dataset",
+            "version_label": null,
+            "program": null
+          },
+          "rules": {
+            "path_normalization": "posix_rel_no_dotdot",
+            "follow_symlinks": false,
+            "redact_paths": false,
+            "normalize_line_endings": false,
+            "ordering": "deterministic_sort_v1",
+            "merkle_rule": "dup_last_on_odd"
+          },
+          "evidence": {
+            "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+            "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+            "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+            "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+            "item_count": 3,
+            "total_bytes": 1024
+          },
+          "anchor": {
+            "domain": "hf:ingest",
+            "proof_date": "2026-12-18"
+          },
+          "core": {
+            "receipt_anchor": {
+              "id": "33333333-3333-4333-8333-333333333333",
+              "status": "published",
+              "anchor_hash": "66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666",
+              "payload_hash": "77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777",
+              "hcs_topic_id": "0.0.7001",
+              "hcs_transaction_id": "tx",
+              "hcs_message_id": "7@0.0.7001",
+              "created_at": "x"
+            }
+          }
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "core": {
+          "receipt_anchor": {
+            "anchor_hash": "66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666",
+            "hcs_message_id": "7@0.0.7001",
+            "payload_hash": "77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+          }
+        },
+        "evidence": {
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "item_count": 3,
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "total_bytes": 1024
+        },
+        "hedera_network": "testnet",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "program": null,
+          "version_label": null
+        },
+        "kind": "ingest_receipt",
+        "mode": "register_and_anchor",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "rules": {
+          "follow_symlinks": false,
+          "merkle_rule": "dup_last_on_odd",
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "path_normalization": "posix_rel_no_dotdot",
+          "redact_paths": false
+        },
+        "v": "v1"
+      },
+      "stripped_canonical": "{\"anchor\":{\"domain\":\"hf:ingest\",\"proof_date\":\"2026-12-18\"},\"core\":{\"receipt_anchor\":{\"anchor_hash\":\"66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666\",\"hcs_message_id\":\"7@0.0.7001\",\"payload_hash\":\"77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777\"}},\"evidence\":{\"bundle_digest\":\"33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333\",\"fingerprint\":\"22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222\",\"item_count\":3,\"merkle_root\":\"44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444\",\"total_bytes\":1024},\"hedera_network\":\"testnet\",\"identity\":{\"object_key\":\"demo/object-1\",\"object_kind\":\"dataset\",\"program\":null,\"version_label\":null},\"kind\":\"ingest_receipt\",\"mode\":\"register_and_anchor\",\"receipt_id\":\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"rules\":{\"follow_symlinks\":false,\"merkle_rule\":\"dup_last_on_odd\",\"normalize_line_endings\":false,\"ordering\":\"deterministic_sort_v1\",\"path_normalization\":\"posix_rel_no_dotdot\",\"redact_paths\":false},\"v\":\"v1\"}",
+      "expected": {
+        "payload_hash": "9087faec701eaa4560088658ade9b169c554edf3de5c5b70906dcb266bfd3999b298dff6b0595fd4ad4b990ca38fd440e52c52f0ed7d094ca44b9106697e237f",
+        "payload_bytes": 1706,
+        "anchor_hash": "b0fefe641a96223d99f7c23349f27290cdd75d7cdc520b92c8d745c6f7b2a4d681b92220870c82b0d38d659fff6b9c3f9fc2fdaf77b1f1f4c73ed3ed8a246868",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "9087faec701eaa4560088658ade9b169c554edf3de5c5b70906dcb266bfd3999b298dff6b0595fd4ad4b990ca38fd440e52c52f0ed7d094ca44b9106697e237f"
+      },
+      "stored_payload_json": {
+        "v": "v1",
+        "kind": "ingest_receipt",
+        "receipt_id": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+        "hedera_network": "testnet",
+        "mode": "register_and_anchor",
+        "identity": {
+          "object_key": "demo/object-1",
+          "object_kind": "dataset",
+          "version_label": null,
+          "program": null
+        },
+        "rules": {
+          "path_normalization": "posix_rel_no_dotdot",
+          "follow_symlinks": false,
+          "redact_paths": false,
+          "normalize_line_endings": false,
+          "ordering": "deterministic_sort_v1",
+          "merkle_rule": "dup_last_on_odd"
+        },
+        "evidence": {
+          "fingerprint": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222",
+          "bundle_digest": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+          "merkle_root": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+          "idempotency_key": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555",
+          "item_count": 3,
+          "total_bytes": 1024
+        },
+        "anchor": {
+          "domain": "hf:ingest",
+          "proof_date": "2026-12-18"
+        },
+        "core": {
+          "receipt_anchor": {
+            "id": "33333333-3333-4333-8333-333333333333",
+            "status": "published",
+            "anchor_hash": "66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666",
+            "payload_hash": "77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777",
+            "hcs_topic_id": "0.0.7001",
+            "hcs_transaction_id": "tx",
+            "hcs_message_id": "7@0.0.7001",
+            "created_at": "x"
+          }
+        }
+      }
+    },
+    {
+      "id": "receipt_key_order_shuffled",
+      "note": "non-canonical key order input; hash is order-independent",
+      "ignored_keys_present": false,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json_text": "{\"mode\":\"register_and_anchor\",\"kind\":\"ingest_receipt\",\"v\":\"v1\"}",
+        "payload_json": {
+          "mode": "register_and_anchor",
+          "kind": "ingest_receipt",
+          "v": "v1"
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "kind": "ingest_receipt",
+        "mode": "register_and_anchor",
+        "v": "v1"
+      },
+      "stripped_canonical": "{\"kind\":\"ingest_receipt\",\"mode\":\"register_and_anchor\",\"v\":\"v1\"}",
+      "expected": {
+        "payload_hash": "bb0b1cb74e8d13725a6676c79c05d2bb3e7043401a1af2bf0f4aa9f577f519a65b80f763e35d8e56eedd1b0b56130ec5a797854a437697b606a28e79cbad017d",
+        "payload_bytes": 63,
+        "anchor_hash": "586faaa6658dbb2210e42ac29e20e34260ec1a6998491cb3ca04dce383deea932ea45d8cfbe70f14e6f618e13af67cff6347cab69f9bb8e90929cbe2c6bae88f",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "bb0b1cb74e8d13725a6676c79c05d2bb3e7043401a1af2bf0f4aa9f577f519a65b80f763e35d8e56eedd1b0b56130ec5a797854a437697b606a28e79cbad017d"
+      },
+      "stored_payload_json": {
+        "mode": "register_and_anchor",
+        "kind": "ingest_receipt",
+        "v": "v1"
+      }
+    },
+    {
+      "id": "receipt_key_order_sorted",
+      "note": "must equal receipt_key_order_shuffled",
+      "ignored_keys_present": false,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "kind": "ingest_receipt",
+          "mode": "register_and_anchor",
+          "v": "v1"
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "kind": "ingest_receipt",
+        "mode": "register_and_anchor",
+        "v": "v1"
+      },
+      "stripped_canonical": "{\"kind\":\"ingest_receipt\",\"mode\":\"register_and_anchor\",\"v\":\"v1\"}",
+      "expected": {
+        "payload_hash": "bb0b1cb74e8d13725a6676c79c05d2bb3e7043401a1af2bf0f4aa9f577f519a65b80f763e35d8e56eedd1b0b56130ec5a797854a437697b606a28e79cbad017d",
+        "payload_bytes": 63,
+        "anchor_hash": "586faaa6658dbb2210e42ac29e20e34260ec1a6998491cb3ca04dce383deea932ea45d8cfbe70f14e6f618e13af67cff6347cab69f9bb8e90929cbe2c6bae88f",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "bb0b1cb74e8d13725a6676c79c05d2bb3e7043401a1af2bf0f4aa9f577f519a65b80f763e35d8e56eedd1b0b56130ec5a797854a437697b606a28e79cbad017d"
+      },
+      "stored_payload_json": {
+        "kind": "ingest_receipt",
+        "mode": "register_and_anchor",
+        "v": "v1"
+      }
+    },
+    {
+      "id": "numbers_precision",
+      "note": "hash is over JS-double rendering, not the original numeric text; recompute from jsonb text must parse numbers as IEEE-754 doubles",
+      "ignored_keys_present": false,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json_text": "{\"a\":1.0,\"b\":1e2,\"c\":12345678901234567890,\"d\":-0,\"e\":0.1}",
+        "payload_json": {
+          "a": 1,
+          "b": 100,
+          "c": 12345678901234567000,
+          "d": 0,
+          "e": 0.1
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "a": 1,
+        "b": 100,
+        "c": 12345678901234567000,
+        "d": 0,
+        "e": 0.1
+      },
+      "stripped_canonical": "{\"a\":1,\"b\":100,\"c\":12345678901234567000,\"d\":0,\"e\":0.1}",
+      "expected": {
+        "payload_hash": "faf14721110823e5333d8db364b5dcd67367b028df38e8723b00eb6e615d1c177228e704f293f22cd9b3595393a6a2f2360d2843ee1fa2b9a14bbda89a14c866",
+        "payload_bytes": 54,
+        "anchor_hash": "6482663ccddfda7d989f44309b66f926095d1729e50e3310e66540d2b3c02dec593d81e55734d646cc53f8040d1f26e221d2c4751ab7b65d5b35537c8e37d1b4",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "faf14721110823e5333d8db364b5dcd67367b028df38e8723b00eb6e615d1c177228e704f293f22cd9b3595393a6a2f2360d2843ee1fa2b9a14bbda89a14c866"
+      },
+      "stored_payload_json": {
+        "a": 1,
+        "b": 100,
+        "c": 12345678901234567000,
+        "d": 0,
+        "e": 0.1
+      }
+    },
+    {
+      "id": "unicode_keys",
+      "note": "UTF-16 code-unit key order",
+      "ignored_keys_present": false,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "😀": 1,
+          "￿": 2,
+          "é": 3,
+          "z": 4
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "z": 4,
+        "é": 3,
+        "😀": 1,
+        "￿": 2
+      },
+      "stripped_canonical": "{\"z\":4,\"é\":3,\"😀\":1,\"￿\":2}",
+      "expected": {
+        "payload_hash": "546c2c2faa5cf5f665c43acb2fad707e0d9cfd14f1fe90691a73e7aa2aaf44aaea6a72ea59073eda127f1ea480814cf42b79ebf05ccd2e57edf4e63d595ea4c9",
+        "payload_bytes": 31,
+        "anchor_hash": "214fba6047cbc942ebdcd30d0909dfe544b95f050483e849da7fd61b77474eba8a9125ae0e0aedb3a16f51c166394fb3d5e462d8e1c1b14d219e16f1e2c92442",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "ingest_receipt_v1",
+        "payload_hash": "546c2c2faa5cf5f665c43acb2fad707e0d9cfd14f1fe90691a73e7aa2aaf44aaea6a72ea59073eda127f1ea480814cf42b79ebf05ccd2e57edf4e63d595ea4c9"
+      },
+      "stored_payload_json": {
+        "😀": 1,
+        "￿": 2,
+        "é": 3,
+        "z": 4
+      }
+    },
+    {
+      "id": "top_level_payload_key",
+      "note": "generic payload anchor: computeHashExcluding hashes ONLY .payload when present (cryptoUtils.js:166); b is not committed",
+      "ignored_keys_present": false,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "json",
+        "payload_json": {
+          "payload": {
+            "a": 1
+          },
+          "b": 2
+        }
+      },
+      "hashed_subtree": "payload_key_only",
+      "stripped_form": {
+        "a": 1
+      },
+      "stripped_canonical": "{\"a\":1}",
+      "expected": {
+        "payload_hash": "c9a6cb6de7eade2b826bdf037b53d731787039c07a68060d340e805d65eb181cdb8f8ff65c3b1196a4f6019f35f4527e5a4c409f62c7d371cb13eb7b7b50b3c3",
+        "payload_bytes": 25,
+        "anchor_hash": "a244cc796cbec0397699492d15208ed2585c9efd5c0c221c8c12704a33219afcc284f49718d9a897564c62ec9f0cdcb65b9545ddee3892f2634e0f1ab2594697",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "json",
+        "payload_hash": "c9a6cb6de7eade2b826bdf037b53d731787039c07a68060d340e805d65eb181cdb8f8ff65c3b1196a4f6019f35f4527e5a4c409f62c7d371cb13eb7b7b50b3c3"
+      },
+      "stored_payload_json": {
+        "payload": {
+          "a": 1
+        },
+        "b": 2
+      }
+    },
+    {
+      "id": "generic_string_payload",
+      "note": "non-object payload: payload_hash = sha3-512 of the RAW string (no canonical quoting); payload_bytes counts canonicalStringify({value})",
+      "ignored_keys_present": false,
+      "reachable_via_http": true,
+      "input": {
+        "payload_type": "text",
+        "payload": "hello"
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": "hello",
+      "stripped_canonical": "hello",
+      "expected": {
+        "payload_hash": "75d527c368f2efe848ecf6b073a36767800805e9eef2b1857d5f984f036eb6df891d75f72d9b154518c1cd58835286d1da9a38deba3de98b5a53e5ed78a84976",
+        "payload_bytes": 17,
+        "anchor_hash": "c4b6061975e86977838fa7066d6e740613a3ccb521dd76ab817fc15c0bd7b0e1c34c62b8e4e28309d660d1700207e8345125011caf5e5c4e8f65cf686ef09404",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "text",
+        "payload_hash": "75d527c368f2efe848ecf6b073a36767800805e9eef2b1857d5f984f036eb6df891d75f72d9b154518c1cd58835286d1da9a38deba3de98b5a53e5ed78a84976"
+      },
+      "stored_payload_json": "hello"
+    },
+    {
+      "id": "undefined_value_in_memory",
+      "note": "NOT reachable via HTTP. canonicalObject JSON.parse fails -> raw object kept -> hash over text containing `undefined`; stored jsonb would be {\"b\":1} -> recompute from storage mismatches",
+      "ignored_keys_present": false,
+      "reachable_via_http": false,
+      "input": {
+        "payload_type": "json",
+        "payload_json": {
+          "b": 1
+        }
+      },
+      "hashed_subtree": "whole",
+      "stripped_form": {
+        "b": 1
+      },
+      "stripped_canonical": "{\"a\":undefined,\"b\":1}",
+      "expected": {
+        "payload_hash": "5f9e96089b1976becf9d2db0460fb09c3377dbe977020ed9f58153d0ca32c441d6f4b60295cafacc525d05e7cbe804c6b17169698d890dca13cb326cf07a065a",
+        "payload_bytes": 21,
+        "anchor_hash": "a67119944c4782e3d31980324902633c755d574351db9d262a76a645cacacbae5b7a4574a75577f69e3cf313429be34187527289dafde8f54126849a3f014efa",
+        "domain_effective": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet"
+      },
+      "anchor_hash_basis": {
+        "kind": "merkle_payload_anchor",
+        "hedera_network": "testnet",
+        "proof_date": "2026-12-18",
+        "domain": "hf:ingest|org:11111111-1111-4111-8111-111111111111",
+        "payload_type": "json",
+        "payload_hash": "5f9e96089b1976becf9d2db0460fb09c3377dbe977020ed9f58153d0ca32c441d6f4b60295cafacc525d05e7cbe804c6b17169698d890dca13cb326cf07a065a"
+      },
+      "stored_payload_json": {
+        "b": 1
+      }
+    }
+  ]
+}

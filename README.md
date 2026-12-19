@@ -72,6 +72,14 @@ From PyPI:
 python -m pip install vera-anchor-verifier
 ```
 
+Local decryption of Ingest anchor messages (authorized Ingest `ledger_decrypt`) needs the
+optional `decrypt` extra. Without it, local decryption is reported as unavailable, never as a
+pass:
+
+```sh
+python -m pip install "vera-anchor-verifier[decrypt]"
+```
+
 For local development:
 
 ```sh

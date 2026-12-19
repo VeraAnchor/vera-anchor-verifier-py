@@ -13,6 +13,10 @@ from .core_v1 import (
     canonicalize_verification_core_v1,
     compute_verification_core_digest_v1,
 )
+from .ingest_payload_anchor_context_v1 import (
+    check_ingest_payload_anchor_context_v1,
+    has_ingest_payload_anchor_findings_v1,
+)
 from .portable_v1 import PORTABLE_VERIFICATION_REPORT_SCHEMA_VERSION, PortableVerificationReportV1
 
 _DOMAIN = "va:portable-verification-report:v1"
@@ -1133,10 +1137,29 @@ def _authorized_context(
     profile: Literal["dataset", "ingest"],
 ) -> tuple[Row, tuple[str, str]]:
     label = "Dataset" if profile == "dataset" else "Ingest"
+    finding_rows = [
+        _object(entry, "finding") for entry in _array(core["findings"], "findings", 512)
+    ]
+    anchored_report = profile == "ingest" and has_ingest_payload_anchor_findings_v1(
+        cast(str, entry.get("check_id")) for entry in finding_rows
+    )
     row = _shape(
         value,
         f"authorized {label} triangulation context",
-        {"consistency", "relationships", "resolution"},
+        {"consistency", "relationships", "resolution", "payload_anchor"}
+        if anchored_report
+        else {"consistency", "relationships", "resolution"},
+    )
+    anchored = (
+        check_ingest_payload_anchor_context_v1(
+            row["payload_anchor"],
+            (
+                (cast(str, entry.get("check_id")), cast(str, entry.get("outcome")))
+                for entry in finding_rows
+            ),
+        )
+        if anchored_report
+        else None
     )
     subject = _subject(core)
 
@@ -1223,6 +1246,7 @@ def _authorized_context(
             _object(relationship, "relationship").get("status") == "consistent"
             for relationship in relationships
         )
+        and (anchored is None or anchored[1])
     )
     # Contradiction outranks a source failure, which outranks unavailable evidence.
     accepted: set[str]
