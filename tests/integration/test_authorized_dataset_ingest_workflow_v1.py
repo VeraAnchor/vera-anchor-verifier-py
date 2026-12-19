@@ -4,11 +4,13 @@ import copy
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal, cast
+from pathlib import Path
+from typing import Any, Literal, cast
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from vera_anchor_verifier import sha3_512_hex
+from vera_anchor_verifier import hash_hf_v1, sha3_512_hex
 from vera_anchor_verifier.auth import create_static_bearer_auth_provider_v1
 from vera_anchor_verifier.contracts import VerificationSubject
 from vera_anchor_verifier.policy.contract_v1 import (
@@ -48,6 +50,21 @@ SEQUENCE = 5
 MESSAGE_ID = f"{SEQUENCE}@{TOPIC}"
 MESSAGE = b"authorized-encrypted-message"
 MESSAGE_DIGEST = sha3_512_hex(MESSAGE)
+
+# Ingest payload-anchor chain generated with Core's own functions (see the vector provenance).
+CHAIN: dict[str, Any] = json.loads(
+    (
+        Path(__file__).resolve().parents[1]
+        / "fixtures"
+        / "conformance"
+        / "ingest-payload-anchor-v1"
+        / "chain.json"
+    ).read_text(encoding="utf-8")
+)
+CHAIN_ROW: dict[str, Any] = CHAIN["core_anchor_request"]
+CHAIN_MESSAGE = CHAIN["ledger_message"]["message_utf8"].encode("utf-8")
+CHAIN_SEQUENCE = 7
+CHAIN_CONSENSUS = "1766059200.000000002"
 
 DATASET_KEY = "conformance.dataset.basic.v1"
 DATASET_FINGERPRINT = (
@@ -95,21 +112,9 @@ DATASET_BUNDLE: dict[str, object] = {
 }
 
 INGEST_KEY = "conformance.ingest.json.v1"
-INGEST_FINGERPRINT = (
-    "5c766d0267998f962054378126aaa0a29b50ac0b9c3caf0df0cf1bfc8bbd76d2"
-    "49e157452bbe7ce74bb3b2935e3275c765d6ba7a766f100dc2b76b2773beae15"
-)
-INGEST_BUNDLE_DIGEST = (
-    "a50d0ec38d250b5e28f7f2d176cb5b8d85d718f4a0d21f2b6cf1797ca81a43d"
-    "a35aa94deac635397787e484b8027324ef82c763d6a4fe8c5671b153ce6c3c2f7"
-)
 INGEST_ROOT = (
     "bd97e1bb4a1b5908303c409f7d377a6f488504c2f1ea5a621c29c3da84221052"
     "c840ba06894717cb3026b7074db24d25eaaf0b94c6992ee00ecb27a2a8107aad"
-)
-INGEST_IDEMPOTENCY = (
-    "aeaf614fc89f74399a4f13872e1c2022aae62caaff0c0053c64a6b49d6b9369a"
-    "2b86a360bd4ce02df3928c4d2e5999c615c1b254843ea37707ecd9bcbc930b9d"
 )
 INGEST_BUNDLE: dict[str, object] = {
     "bundle_version": "v1",
@@ -223,50 +228,6 @@ def dataset_registry_payload(
     }
 
 
-def ingest_receipt(
-    fingerprint: str = INGEST_FINGERPRINT,
-) -> dict[str, object]:
-    return {
-        "v": "v1",
-        "kind": "ingest_receipt",
-        "mode": "register_and_anchor",
-        "hedera_network": "testnet",
-        "identity": {
-            "object_key": INGEST_KEY,
-            "object_kind": "json",
-            "version_label": "v1",
-            "program": "conformance",
-        },
-        "rules": {
-            "path_normalization": "posix_rel_no_dotdot",
-            "follow_symlinks": False,
-            "redact_paths": False,
-            "normalize_line_endings": False,
-            "ordering": "deterministic_sort_v1",
-            "merkle_rule": "dup_last_on_odd",
-        },
-        "evidence": {
-            "fingerprint": fingerprint,
-            "bundle_digest": INGEST_BUNDLE_DIGEST,
-            "merkle_root": INGEST_ROOT,
-            "idempotency_key": INGEST_IDEMPOTENCY,
-            "item_count": 1,
-            "total_bytes": 52,
-        },
-        "anchor": {
-            "domain": "global",
-            "proof_date": "2026-01-01",
-        },
-        "pointers": {
-            "evidence_pointer": "vera://ingest-conformance/json-v1",
-        },
-        "receipt_id": (
-            "ec284e7cd963e0db2937edd9b518a016d6e93985a60b43bb4609101baee02275e"
-            "753416d160a79b9170d593d724629f506e76ef7fe1aa041d4121c773cfa2ebe"
-        ),
-    }
-
-
 def policy(profile: Profile, key: str) -> VerificationPolicyV1:
     required = (
         (
@@ -315,7 +276,29 @@ def ingest_input() -> AuthorizedIngestTriangulationV1Input:
             "subject": subject("ingest", INGEST_KEY),
             "expected": [],
         },
-        "hcs_reference": {"message_id": MESSAGE_ID},
+        # Core's anchor request for the receipt; its HCS message is located from the request.
+        "anchor_request": {"id": CHAIN_ROW["id"], "proof_date": CHAIN_ROW["proof_date"]},
+    }
+
+
+def committed_receipt(conflict: bool) -> dict[str, Any]:
+    receipt = copy.deepcopy(CHAIN["committed_receipt"])
+    if conflict:
+        # Self-inconsistent: the fingerprint no longer derives the idempotency key.
+        receipt["evidence"]["fingerprint"] = "0" * 128
+    return receipt
+
+
+def resigned_receipt(merkle_root: str) -> dict[str, Any]:
+    """A self-consistent receipt whose Merkle root differs from the local recomputation."""
+    receipt = copy.deepcopy(CHAIN["committed_receipt"])
+    receipt["evidence"]["merkle_root"] = merkle_root
+    body = {key: value for key, value in receipt.items() if key != "receipt_id"}
+    return {
+        **body,
+        "receipt_id": hash_hf_v1(
+            {"material": "json", "domain": "va:ingest:receipt:v1", "value": body}
+        ),
     }
 
 
@@ -325,6 +308,7 @@ class Transport:
     core_status: int = 200
     mirror_state: MirrorState = "resolved"
     profile_conflict: bool = False
+    committed: dict[str, Any] | None = None
     core_calls: list[dict[str, object]] = field(default_factory=list)
     mirror_calls: list[dict[str, object]] = field(default_factory=list)
 
@@ -346,9 +330,14 @@ class Transport:
 
         assert url == f"{CORE}/v1/hcs/verify-decrypt"
         assert headers["Authorization"] == "Bearer test-api-key"
+        locator = (
+            {"message_id": MESSAGE_ID}
+            if self.profile == "dataset"
+            else {"transaction_id": CHAIN_ROW["hcs_transaction_id"]}
+        )
         assert json.loads(body) == {
             "hedera_network": "testnet",
-            "message_id": MESSAGE_ID,
+            **locator,
             "mode": "decrypt_only",
             "include_decrypted": True,
         }
@@ -361,19 +350,14 @@ class Transport:
                 self.core_status,
             )
 
-        payload: object
-        if self.profile == "dataset":
-            payload = dataset_registry_payload(
-                "0" * 128
-                if self.profile_conflict
-                else DATASET_FINGERPRINT
-            )
-        else:
-            payload = ingest_receipt(
-                "0" * 128
-                if self.profile_conflict
-                else INGEST_FINGERPRINT
-            )
+        if self.profile == "ingest":
+            return self._core_response(self._ingest_envelope_response())
+
+        payload = dataset_registry_payload(
+            "0" * 128
+            if self.profile_conflict
+            else DATASET_FINGERPRINT
+        )
 
         return self._core_response(
             {
@@ -419,6 +403,70 @@ class Transport:
             }
         )
 
+    async def core_get(
+        self,
+        url: str,
+        headers: Mapping[str, str],
+        timeout_ms: int,
+        max_response_bytes: int,
+    ) -> CoreAuthorizedFetchResponseV1:
+        self.core_calls.append({"url": url, "headers": dict(headers), "body": None})
+        parts = urlsplit(url)
+        assert parts.path == f"/v1/merkle/anchor/requests/{CHAIN_ROW['id']}"
+        assert parse_qs(parts.query) == {
+            "proof_date": [CHAIN_ROW["proof_date"]],
+            "hedera_network": ["testnet"],
+        }
+        assert headers["Authorization"] == "Bearer test-api-key"
+        if self.core_status != 200:
+            return self._core_response({"error": "unavailable"}, self.core_status)
+        return self._core_response(
+            {
+                "ok": True,
+                "result": {
+                    **CHAIN_ROW,
+                    "payload_json": (
+                        self.committed
+                        if self.committed is not None
+                        else committed_receipt(self.profile_conflict)
+                    ),
+                },
+            }
+        )
+
+    @staticmethod
+    def _ingest_envelope_response() -> dict[str, object]:
+        return {
+            "ok": True,
+            "hedera_network": "testnet",
+            "mode": "decrypt_only",
+            "verified": None,
+            "topic": {
+                "name": "merkle_anchor_events",
+                "topic_id": CHAIN_ROW["hcs_topic_id"],
+                "key_version": None,
+            },
+            "encryption": {"topic_key_version": None, "user_key_version": None},
+            "tx": {
+                "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                "message_id": CHAIN_ROW["hcs_message_id"],
+                "transaction_id": CHAIN_ROW["hcs_transaction_id"],
+                "sequence_number": CHAIN_SEQUENCE,
+                "consensus_timestamp": CHAIN_CONSENSUS,
+                "status": "confirmed",
+                "mirror_verified": False,
+                "mirror_verified_at": None,
+            },
+            "hash": {"expected": None, "computed": None, "match": None},
+            "message_binding": {
+                "schema_version": "vera.hcs-message-binding.v1",
+                "algorithm": "sha3-512",
+                "message_sha3_512": sha3_512_hex(CHAIN_MESSAGE),
+                "message_bytes": len(CHAIN_MESSAGE),
+            },
+            "payload": copy.deepcopy(CHAIN["envelope"]),
+        }
+
     async def mirror_fetch(
         self,
         url: str,
@@ -448,19 +496,40 @@ class Transport:
                 body=encoded({}),
             )
 
+        if self.profile == "ingest" and "/transactions/" in url:
+            transaction = urlsplit(url).path.rsplit("/", 1)[1]
+            return HederaMirrorFetchResponseV1(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                body=encoded(
+                    {
+                        "transactions": [
+                            {
+                                "transaction_id": transaction,
+                                "result": "SUCCESS",
+                                "consensus_timestamp": CHAIN_CONSENSUS,
+                            }
+                        ]
+                    }
+                ),
+            )
+
+        published = MESSAGE if self.profile == "dataset" else CHAIN_MESSAGE
         message = (
             b"contradictory-authorized-message"
             if self.mirror_state == "conflict"
-            else MESSAGE
+            else published
         )
         return HederaMirrorFetchResponseV1(
             status=200,
             headers={"Content-Type": "application/json"},
             body=encoded(
                 {
-                    "topic_id": TOPIC,
-                    "sequence_number": SEQUENCE,
-                    "consensus_timestamp": "1234567890.123456789",
+                    "topic_id": TOPIC if self.profile == "dataset" else CHAIN_ROW["hcs_topic_id"],
+                    "sequence_number": SEQUENCE if self.profile == "dataset" else CHAIN_SEQUENCE,
+                    "consensus_timestamp": (
+                        "1234567890.123456789" if self.profile == "dataset" else CHAIN_CONSENSUS
+                    ),
                     "message": base64.b64encode(message).decode("ascii"),
                 }
             ),
@@ -489,6 +558,7 @@ class Transport:
                     "test-api-key"
                 ),
                 fetch_impl=self.core_fetch,
+                get_impl=self.core_get,
             ),
             mirror=HederaMirrorV1Config(
                 base_urls={"testnet": MIRROR},
@@ -548,8 +618,26 @@ def test_authorized_workflow_resolves_and_scopes_credentials(
     assert resolution(result)["authorized_core"] == "resolved"
     assert resolution(result)["hedera_mirror"] == "resolved"
 
-    assert len(transport.core_calls) == 1
-    assert len(transport.mirror_calls) == 1
+    if profile == "dataset":
+        assert len(transport.core_calls) == 1
+        assert len(transport.mirror_calls) == 1
+    else:
+        # The anchor request read, then the HCS evidence read of its envelope message;
+        # Mirror resolves the message and its transaction.
+        assert [call["body"] is None for call in transport.core_calls] == [True, False]
+        assert len(transport.mirror_calls) == 2
+        assert all(
+            call["headers"]["Authorization"] == "Bearer test-api-key"  # type: ignore[index]
+            for call in transport.core_calls
+        )
+        anchored = cast(Mapping[str, object], context(result)["payload_anchor"])
+        assert anchored["ledger_basis"] == "core_attested"
+        assert anchored["envelope"] == "ok"
+        assert all(
+            finding["outcome"] == "pass"
+            for finding in cast(list[Mapping[str, object]], result.report.core["findings"])
+            if str(finding["check_id"]).startswith("triangulation.ingest_payload_anchor.")
+        )
     assert (
         transport.core_calls[0]["headers"]["Authorization"]
         == "Bearer test-api-key"
@@ -591,8 +679,14 @@ def test_unavailable_authority_remains_non_authorizing(
     assert result.policy.decision == "review"
     assert context(result)["consistency"] == "incomplete"
 
-    if core_status == 403:
+    if core_status == 403 and profile == "dataset":
         assert resolution(result)["authorized_core"] == "forbidden"
+        assert transport.mirror_calls == []
+    elif core_status == 403:
+        # The anchor request read is refused, so no HCS message is located or read.
+        anchored = cast(Mapping[str, object], context(result)["payload_anchor"])
+        assert anchored["anchor_request"] == "forbidden"
+        assert len(transport.core_calls) == 1
         assert transport.mirror_calls == []
     else:
         assert resolution(result)["authorized_core"] == "resolved"
@@ -687,3 +781,19 @@ def test_policy_network_substitution_stops_before_io(
 
     assert transport.core_calls == []
     assert transport.mirror_calls == []
+
+def test_ingest_committed_receipt_contradicting_local_merkle_root_denies() -> None:
+    receipt = resigned_receipt("0" * 128)
+    transport = Transport("ingest", committed=receipt)
+    result = verify("ingest", transport)
+
+    findings = {
+        str(finding["check_id"]): finding["outcome"]
+        for finding in cast(list[Mapping[str, object]], result.report.core["findings"])
+    }
+    assert result.policy.decision == "deny"
+    assert findings["triangulation.provided_authorized.merkle_root"] == "fail"
+    assert findings["triangulation.authorized_hedera.message_sha3_512"] == "pass"
+    # Core's stored receipt is not the one it anchored.
+    assert findings["triangulation.ingest_payload_anchor.payload_hash"] == "fail"
+    assert validate_portable_verification_report_v1(result.report).status == "valid"

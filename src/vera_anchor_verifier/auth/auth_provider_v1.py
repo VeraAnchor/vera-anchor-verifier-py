@@ -19,9 +19,15 @@ _STATIC_TOKEN_RE = re.compile(rb"^[\x21-\x7e]+$")
 
 @dataclass(frozen=True, slots=True)
 class CoreAuthorizationRequestV1:
+    """One explicitly scoped Core request.
+
+    Either the HCS evidence read (``POST /v1/hcs/verify-decrypt``) or the read of one Merkle
+    anchor request (``GET /v1/merkle/anchor/requests/<uuid>``).
+    """
+
     origin: str
-    path: Literal["/v1/hcs/verify-decrypt"]
-    method: Literal["POST"]
+    path: str
+    method: Literal["POST", "GET"]
     network: HederaNetwork
 
 

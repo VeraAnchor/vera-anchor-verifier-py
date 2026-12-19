@@ -1,0 +1,60 @@
+{
+  "set": "ingest_payload_anchor_v1",
+  "core_commit": "829ae4fda1df706b376e61cd6c8d38c065c19b06",
+  "generator": "Core modules driven in-process (anchorPayload, publishExistingAnchorRequest, Validator, cryptoUtils), with only the DB, repository, topic-router and actor seams stubbed as in Core unit tests",
+  "environment": "env -i with PATH and HOME only; Core default limits (no hash, strip, or route limit overrides)",
+  "deterministic": [
+    "anchor_hash.json",
+    "canonical_hazards.json",
+    "canonical_stringify.json",
+    "chain.json",
+    "local_decrypt.json",
+    "negative.json",
+    "payload_hash.json"
+  ],
+  "nondeterministic": [
+    "hcs_test_encryption.nondeterministic.json"
+  ],
+  "files": {
+    "anchor_hash.json": {
+      "sha256": "8550360f93ac730a943ba5244dade5e5bc16ef5d6e24e5791a3e4cc7205ad887",
+      "source_sha256": "b242aa756cbd5f0e5d3f69d92f35b7b573761558f0ae1f89ff6f4bf4656eb07d",
+      "transform": "case id rename only"
+    },
+    "canonical_hazards.json": {
+      "sha256": "cc5f380eaba22e48dfe9c6cead6eb6590995fa8e98ade80c12ba1c418c73384f",
+      "source_sha256": "cc5f380eaba22e48dfe9c6cead6eb6590995fa8e98ade80c12ba1c418c73384f",
+      "transform": "none"
+    },
+    "canonical_stringify.json": {
+      "sha256": "7fac1360e97ef6496e52bef55eb07a7f2d62d2056799dacc67e4f0776c733f36",
+      "source_sha256": "7fac1360e97ef6496e52bef55eb07a7f2d62d2056799dacc67e4f0776c733f36",
+      "transform": "none"
+    },
+    "chain.json": {
+      "sha256": "5cd1b82cab02afb4a4e26f5036f669bb5207455acf754856a1175eeb49707f6b",
+      "source_sha256": "5cd1b82cab02afb4a4e26f5036f669bb5207455acf754856a1175eeb49707f6b",
+      "transform": "none"
+    },
+    "hcs_test_encryption.nondeterministic.json": {
+      "sha256": "5747bf28cef4b6b0a028b4589b869f7e510c4503d6019ea879a442c718faca5c",
+      "source_sha256": "c4cd91c1c32d85ccfc283f1db193826347513f608ee3cce00b3e60f5c05bf6c9",
+      "transform": "case id rename only"
+    },
+    "local_decrypt.json": {
+      "sha256": "8709be8daf8c2147fa99f35d98b9030b9a5df4e6f57ea28f73ad6e31d0fb2103",
+      "source_sha256": "8709be8daf8c2147fa99f35d98b9030b9a5df4e6f57ea28f73ad6e31d0fb2103",
+      "transform": "none"
+    },
+    "negative.json": {
+      "sha256": "b207b9cc9b22e297848f3dd7131a8740a399c364fb01903ff9804f34d068cf37",
+      "source_sha256": "b207b9cc9b22e297848f3dd7131a8740a399c364fb01903ff9804f34d068cf37",
+      "transform": "none"
+    },
+    "payload_hash.json": {
+      "sha256": "f4ed5bdbbd3131b1e03194bfe902804babc25280e41b91fd0ec42712bac692d7",
+      "source_sha256": "455859d3ed2891223ac99f77e73eb6bf1a1beb1a9d5153a49d3ac1cefe72ecaa",
+      "transform": "label rename only (case ids, ignored-keys flag name, notes); hash inputs and outputs unchanged"
+    }
+  }
+}

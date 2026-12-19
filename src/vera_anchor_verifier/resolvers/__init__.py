@@ -6,6 +6,12 @@ from .authorized_observation_v1 import (
     AuthorizedHcsObservationsV1Result,
     resolve_authorized_hcs_observations_v1,
 )
+from .core_anchor_request_v1 import (
+    AuthorizedAnchorRequestV1,
+    AuthorizedAnchorRequestV1Request,
+    AuthorizedAnchorRequestV1Result,
+    resolve_authorized_anchor_request_v1,
+)
 from .core_authorized_v1 import (
     AuthorizedHcsEvidenceV1,
     AuthorizedHcsEvidenceV1Request,
@@ -83,6 +89,10 @@ from .hedera_mirror_v1 import (
 )
 
 __all__ = [
+    "AuthorizedAnchorRequestV1",
+    "AuthorizedAnchorRequestV1Request",
+    "AuthorizedAnchorRequestV1Result",
+    "resolve_authorized_anchor_request_v1",
     "DEFAULT_EXPLORER_TIMEOUT_MS",
     "MAX_EXPLORER_RESPONSE_BYTES",
     "AuthorizedHcsEvidenceV1",

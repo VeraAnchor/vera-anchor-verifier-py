@@ -63,11 +63,12 @@ def read_policy(path: str) -> VerificationPolicyV1:
 
 
 async def main() -> int:
-    if len(sys.argv) != 6:
+    if len(sys.argv) != 7:
         print(
             "Usage: VERA_ANCHOR_CORE_URL=<url> VERA_ANCHOR_API_KEY=<key> "
             "python examples/authorized_ingest_policy.py "
-            "<bundle.json> <material.json> <intent.json> <policy.json> <message-id>",
+            "<bundle.json> <material.json> <intent.json> <policy.json> "
+            "<anchor-request-id> <proof-date YYYY-MM-DD>",
             file=sys.stderr,
         )
         return 64
@@ -81,13 +82,22 @@ async def main() -> int:
         )
         return 64
 
-    bundle_path, material_path, intent_path, policy_path, message_id = sys.argv[1:]
+    (
+        bundle_path,
+        material_path,
+        intent_path,
+        policy_path,
+        anchor_request_id,
+        proof_date,
+    ) = sys.argv[1:]
 
     input: AuthorizedIngestTriangulationV1Input = {
         "bundle": read_json(bundle_path),
         "material": read_material(material_path),
         "intent": read_json(intent_path),
-        "hcs_reference": {"message_id": message_id},
+        # Core's anchor request for the receipt: its stored payload is the committed receipt,
+        # and its HCS message (the anchor envelope) is located from the request.
+        "anchor_request": {"id": anchor_request_id, "proof_date": proof_date},
     }
     config = AuthorizedHcsObservationsV1Config(
         core=CoreAuthorizedV1Config(

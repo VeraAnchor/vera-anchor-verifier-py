@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from payload_anchor_stub_v1 import ANCHOR_REQUEST_REF, stub_payload_anchor
 
 import vera_anchor_verifier.triangulation.authorized_dataset_v1 as dataset_module
 import vera_anchor_verifier.triangulation.authorized_ingest_v1 as ingest_module
@@ -366,9 +367,14 @@ def _run_ingest(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
     async def fake_verify(**kwargs):
         return _ingest_source(cell["source"], "receipt" in kwargs)
 
+    # Ingest's committed receipt is Core's stored anchor payload. The payload-anchor checks have
+    # their own decision matrix; here they are a neutral complete result so this matrix stays
+    # unchanged.
+    payload = None if cell["registry"] == "unavailable" else RAW_RECEIPT
+    stub_payload_anchor(monkeypatch, ingest_module, payload)
+
     async def fake_resolve(resolver_config, resolver_input):
         del resolver_config, resolver_input
-        payload = None if cell["registry"] == "unavailable" else RAW_RECEIPT
         return _resolution("ingest", payload, cell["observation"])
 
     def fake_receipt_verifier(value):
@@ -387,6 +393,7 @@ def _run_ingest(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
                     "intent": _intent("ingest", INGEST_KEY),
                     "bundle": {},
                     "material": {"kind": "json", "value": {}},
+                    "anchor_request": ANCHOR_REQUEST_REF,
                     "hcs_reference": {"message_id": "7@0.0.12345"},
                 },
             ),
@@ -805,6 +812,8 @@ def test_failed_ingest_receipt_binding_is_source_failure(monkeypatch: pytest.Mon
             ),
         )
 
+    stub_payload_anchor(monkeypatch, ingest_module, RAW_RECEIPT)
+
     async def fake_resolve(resolver_config, resolver_input):
         del resolver_config, resolver_input
         return _resolution("ingest", RAW_RECEIPT, "corroborated")
@@ -825,6 +834,7 @@ def test_failed_ingest_receipt_binding_is_source_failure(monkeypatch: pytest.Mon
                     "intent": _intent("ingest", INGEST_KEY),
                     "bundle": {},
                     "material": {"kind": "json", "value": {}},
+                    "anchor_request": ANCHOR_REQUEST_REF,
                     "hcs_reference": {"message_id": "7@0.0.12345"},
                 },
             ),

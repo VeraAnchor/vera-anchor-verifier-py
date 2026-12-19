@@ -1,0 +1,208 @@
+{
+  "set": "canonical_stringify",
+  "function": "canonicalStringify",
+  "cases": [
+    {
+      "id": "key_order_basic",
+      "input_json_text": "{\"b\":1,\"a\":2,\"c\":{\"z\":1,\"y\":[3,2,1]}}",
+      "canonical": "{\"a\":2,\"b\":1,\"c\":{\"y\":[3,2,1],\"z\":1}}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes",
+      "note": "keys sorted, arrays keep order"
+    },
+    {
+      "id": "key_order_code_unit",
+      "input_json_text": "{\"z\":1,\"é\":2,\"Z\":3,\"a\":4,\"_\":5,\"1\":6,\"10\":7,\"2\":8,\"\\uffff\":9,\"😀\":10,\"aa\":11,\"a b\":12}",
+      "canonical": "{\"1\":6,\"10\":7,\"2\":8,\"Z\":3,\"_\":5,\"a\":4,\"a b\":12,\"aa\":11,\"z\":1,\"é\":2,\"😀\":10,\"￿\":9}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes (user metadata keys)",
+      "note": "Array.prototype.sort() on Object.keys(): UTF-16 code-unit order; integer-like keys sort as strings (\"10\" < \"2\"), not numerically"
+    },
+    {
+      "id": "astral_vs_bmp_high",
+      "input_json_text": "{\"\\uffff\":1,\"😀\":2,\"\\ud7ff\":3}",
+      "canonical": "{\"퟿\":3,\"😀\":2,\"￿\":1}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes",
+      "note": "U+1F600 (surrogates D83D..) sorts before U+FFFF in code-unit order, after it in code-point order"
+    },
+    {
+      "id": "string_escapes",
+      "input_json_text": "{\"s\":\"line\\nbreak \\\"q\\\" \\\\ \\u0001 \\u007f é 😀 \\u2028\"}",
+      "canonical": "{\"s\":\"line\\nbreak \\\"q\\\" \\\\ \\u0001  é 😀  \"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes",
+      "note": "JSON.stringify escaping: control chars \\u00XX, U+2028 raw, non-ASCII raw UTF-8"
+    },
+    {
+      "id": "lone_surrogate",
+      "input_json_text": "{\"s\":\"\\ud800\"}",
+      "canonical": "{\"s\":\"\\ud800\"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes (JSON.parse accepts)",
+      "note": "well-formed JSON.stringify emits \"\\ud800\" escape"
+    },
+    {
+      "id": "key_needing_escape",
+      "input_json_text": "{\"a\\\"b\":1,\"c\\\\d\":2,\"e\\nf\":3}",
+      "canonical": "{\"a\\\"b\":1,\"c\\\\d\":2,\"e\\nf\":3}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes",
+      "note": "keys JSON.stringify-escaped (pre-2026-02-02 era did NOT escape keys)"
+    },
+    {
+      "id": "numbers_json_parsed",
+      "input_json_text": "{\"int\":1,\"neg\":-5,\"float\":1.5,\"one_point_zero\":1.0,\"exp\":1e2,\"small\":1e-7,\"big\":1e21,\"neg_zero\":-0,\"max_safe\":9007199254740991,\"unsafe\":12345678901234567890,\"frac_precision\":0.1}",
+      "canonical": "{\"big\":1e+21,\"exp\":100,\"float\":1.5,\"frac_precision\":0.1,\"int\":1,\"max_safe\":9007199254740991,\"neg\":-5,\"neg_zero\":0,\"one_point_zero\":1,\"small\":1e-7,\"unsafe\":12345678901234567000}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes",
+      "note": "numbers render via JS Number->string AFTER JSON.parse: 1.0->1, 1e2->100, 1e-7->1e-7, 1e21->1e+21, -0->0, 12345678901234567890->12345678901234567000. Stored jsonb keeps original numeric text."
+    },
+    {
+      "id": "empty_containers",
+      "input_json_text": "{\"o\":{},\"a\":[],\"n\":null,\"t\":true,\"f\":false,\"s\":\"\"}",
+      "canonical": "{\"a\":[],\"f\":false,\"n\":null,\"o\":{},\"s\":\"\",\"t\":true}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes",
+      "note": ""
+    },
+    {
+      "id": "nested_arrays_objects",
+      "input_json_text": "[{\"b\":[{\"d\":1,\"c\":2}],\"a\":null},[],[[1]]]",
+      "canonical": "[{\"a\":null,\"b\":[{\"c\":2,\"d\":1}]},[],[[1]]]",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes (nested)",
+      "note": ""
+    },
+    {
+      "id": "dup_keys_last_wins",
+      "input_json_text": "{\"a\":1,\"a\":2}",
+      "canonical": "{\"a\":2}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes (JSON.parse last-wins; jsonb also last-wins)",
+      "note": ""
+    },
+    {
+      "id": "proto_key_json_parsed",
+      "input_json_text": "{\"__proto__\":{\"x\":1},\"a\":1}",
+      "canonical": "{\"__proto__\":{\"x\":1},\"a\":1}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no via POST /v1/merkle/anchor (route sanitizer rejects dangerous_key, merkleAnchorRoutes.js:267-270,300)",
+      "note": "JSON.parse creates own property __proto__; Object.keys includes it"
+    },
+    {
+      "id": "undefined_in_object",
+      "input_js": "{a: undefined, b: 1}",
+      "canonical": "{\"a\":undefined,\"b\":1}",
+      "canonical_is_valid_json": false,
+      "occurs_in_real_ingest_payload": "no via HTTP (JSON has no undefined); only in-memory callers",
+      "note": "emits literal `undefined` -> not valid JSON"
+    },
+    {
+      "id": "undefined_in_array",
+      "input_js": "[1, undefined, 2]",
+      "canonical": "[1,,2]",
+      "canonical_is_valid_json": false,
+      "occurs_in_real_ingest_payload": "no via HTTP",
+      "note": "Array.join renders undefined as empty"
+    },
+    {
+      "id": "undefined_top",
+      "input_js": "undefined",
+      "canonical": {
+        "js_undefined": true
+      },
+      "canonical_is_valid_json": null,
+      "occurs_in_real_ingest_payload": "no",
+      "note": "returns JS undefined, not a string"
+    },
+    {
+      "id": "null_in_array",
+      "input_json_text": "[1,null,2]",
+      "canonical": "[1,null,2]",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes",
+      "note": ""
+    },
+    {
+      "id": "bigint",
+      "input_js": "{n: 10n}",
+      "canonical": "{\"n\":\"10\"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no (JSON.parse never yields bigint)",
+      "note": "rendered as quoted string"
+    },
+    {
+      "id": "buffer",
+      "input_js": "{b: Buffer.from('hi')}",
+      "canonical": "{\"b\":\"[buffer]\"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no",
+      "note": "'[buffer]' placeholder"
+    },
+    {
+      "id": "function",
+      "input_js": "{f(){}}",
+      "canonical": "{\"f\":\"[function]\"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no",
+      "note": "'[function]' placeholder in canonicalStringify (stripIgnoredKeys drops function-valued object keys)"
+    },
+    {
+      "id": "symbol",
+      "input_js": "{s: Symbol('x')}",
+      "canonical": "{\"s\":\"Symbol(x)\"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no",
+      "note": ""
+    },
+    {
+      "id": "circular",
+      "input_js": "o={a:1}; o.self=o",
+      "canonical": "{\"a\":1,\"self\":\"[circular]\"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no",
+      "note": "'[circular]'"
+    },
+    {
+      "id": "shared_reference_not_circular",
+      "input_js": "s={x:1}; {a:s, b:s}",
+      "canonical": "{\"a\":{\"x\":1},\"b\":\"[circular]\"}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no (JSON.parse never shares)",
+      "note": "seen-set is never cleared: second visit of a shared (acyclic) object also renders '[circular]'"
+    },
+    {
+      "id": "date_object",
+      "input_js": "{d: new Date('2026-01-01')}",
+      "canonical": "{\"d\":{}}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no via HTTP; possible for in-memory rows from pg",
+      "note": "Date has no own keys -> {} (JSON.stringify would give ISO string)"
+    },
+    {
+      "id": "neg_zero_js",
+      "input_js": "{z: -0}",
+      "canonical": "{\"z\":0}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "yes (JSON.parse(\"-0\") is -0)",
+      "note": ""
+    },
+    {
+      "id": "non_finite",
+      "input_js": "{a:NaN,b:Infinity,c:-Infinity}",
+      "canonical": "{\"a\":null,\"b\":null,\"c\":null}",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "no via HTTP (route rejects invalid_number, merkleAnchorRoutes.js:283-285; JSON cannot express)",
+      "note": "rendered null"
+    },
+    {
+      "id": "top_level_string",
+      "input_js": "'abc'",
+      "canonical": "\"abc\"",
+      "canonical_is_valid_json": true,
+      "occurs_in_real_ingest_payload": "generic payload only",
+      "note": "canonicalStringify quotes it; but computeDataHash hashes a raw string WITHOUT canonicalization (cryptoUtils.js:92)"
+    }
+  ]
+}

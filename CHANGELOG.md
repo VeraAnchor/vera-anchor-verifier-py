@@ -46,6 +46,15 @@ Other breaking changes:
 - `EvidenceConsistency` adds `source_failed`. Code that switches exhaustively
   over it must handle the new value.
 
+- Authorized Ingest triangulation now reads the committed receipt from Core's anchor request
+  (`anchor_request: {"id", "proof_date"}`, required). It used to read the receipt from the
+  decrypted HCS message, which for Core's receipt anchors carries the anchor envelope, so a real
+  deployment could never resolve the receipt. `hcs_reference` is now optional.
+- `CoreAuthorizationRequestV1.path` is now `str` and `method` is `"POST"` or `"GET"`: the auth
+  provider is also called for `GET /v1/merkle/anchor/requests/<id>`. `CoreAuthorizedV1Config`
+  adds `get_impl`, the GET transport for that read.
+- `AuthorizedIngestTriangulationV1Result` adds `payload_anchor`.
+
 ### Changed
 
 - A failed source check is no longer reported as aggregate consistency
@@ -67,6 +76,24 @@ Other breaking changes:
 
 ### Added
 
+- Ingest payload-anchor verification (`core-payload-anchor-v1`), integrated into authorized
+  Ingest triangulation: `payload_hash`, `payload_bytes` and `anchor_hash` recomputation, a strict
+  `core:merkleAnchorEventEnvelope` version 2 parser, Mirror binding of Core's ledger metadata,
+  optional local AES-256-GCM decryption of the HCS message (`ledger_decrypt`) with the ledger basis
+  recorded as `local_decrypt` or `core_attested`, optional `held_receipt` binding, and an always
+  present claim boundary listing the keys excluded from `payload_hash`. See
+  `docs/authenticated-verification.md`.
+- Optional extra `decrypt` (`cryptography`) for local decryption. Without it, local decryption
+  reports `unavailable` and the result stays `incomplete`; it never passes.
+- `resolve_authorized_anchor_request_v1`, and the payload-anchor primitives
+  (`core_canonical_stringify_v1`, `compute_core_payload_commitment_v1`,
+  `compute_core_anchor_hash_v1`, `parse_merkle_anchor_envelope_v2`, `decrypt_ledger_message_v1`
+  and related types).
+- Shared Ingest payload-anchor vectors generated with Core's own functions, including
+  cross-language hazards (large and exponent-form numbers, `-0`, key ordering by UTF-16 code
+  units, escaping, nesting near Core's limits), and a decision matrix shared with the JavaScript
+  SDK. Both SDKs produce identical results and report digests on them.
+
 - Validation results for `public_triangulation`, `execution_triangulation`
   and authorized Dataset and Ingest reports carry `aggregate_interpretation`:
   `recorded` (the label in the report), `current` (the label the current rules
@@ -86,6 +113,9 @@ Other breaking changes:
 
 ### Compatibility
 
+- Authorized Ingest reports without payload-anchor findings, including every report saved by
+  earlier releases, keep their context and digest and still validate. Digests of other report
+  kinds are unchanged.
 - Portable report schema `va.portable-verification-report.v1`, canonicalization
   and digest computation are unchanged.
 - Portable reports saved by earlier releases still validate unchanged. Reports

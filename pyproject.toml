@@ -37,8 +37,12 @@ Issues = "https://github.com/VeraAnchor/vera-anchor-verifier-py/issues"
 vera-anchor = "vera_anchor_verifier.cli:main"
 
 [project.optional-dependencies]
+decrypt = [
+    "cryptography>=42",
+]
 dev = [
     "build",
+    "cryptography>=42",
     "mypy",
     "pytest",
     "ruff",
