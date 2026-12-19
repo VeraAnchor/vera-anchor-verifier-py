@@ -180,7 +180,9 @@ def test_saved_execution_report_validates_unchanged_and_discloses_interpretation
     assert json.dumps(report, sort_keys=True) == before
 
 
-@_execution_cases(lambda name: name.endswith(".source_mismatch"))
+@_execution_cases(
+    lambda name: name.endswith((".source_mismatch", ".mirror_unavailable_source_mismatch"))
+)
 def test_saved_execution_source_failure_keeps_earlier_code_and_reports_source_failure(
     label: str, name: str, report: dict
 ) -> None:
@@ -197,7 +199,9 @@ def test_saved_execution_source_failure_keeps_earlier_code_and_reports_source_fa
     assert not [code for code in decision.reason_codes if "CONFLICT" in code]
 
 
-@_execution_cases(lambda name: ".mirror_tx_failed" in name)
+@_execution_cases(
+    lambda name: ".mirror_tx_failed" in name or name.endswith(".mirror_message_scope")
+)
 def test_saved_execution_mirror_conflict_is_conflict_under_current_rules(
     label: str, name: str, report: dict
 ) -> None:

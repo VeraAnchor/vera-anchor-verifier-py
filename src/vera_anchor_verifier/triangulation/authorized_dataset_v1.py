@@ -42,6 +42,7 @@ from .compare_v1 import (
     TriangulationV1Input,
     compare_evidence_triangulation_v1,
 )
+from .resolution_contradiction_v1 import authorized_resolution_contradiction_v1
 
 _REGISTRY_OBSERVATION_ID = "dataset.authorized_registry"
 _BUNDLE_OBSERVATION_ID = "dataset.bundle"
@@ -198,8 +199,13 @@ def _aggregate(
     hcs: EvidenceConsistency,
     dataset: EvidenceConsistency,
     parsed: DatasetRegistryVersionCreatedV1Result,
+    resolution: object,
 ) -> EvidenceConsistency:
-    if hcs == "conflict" or dataset == "conflict" or parsed.status in ("invalid", "conflict"):
+    if (
+        hcs == "conflict"
+        or dataset == "conflict"
+        or authorized_resolution_contradiction_v1(resolution, parsed.status)
+    ):
         return "conflict"
     if hcs == "source_failed" or dataset == "source_failed":
         return "source_failed"
@@ -341,13 +347,14 @@ async def triangulate_authorized_dataset_v1(
         observations=compared.report.observations,
     )
 
+    resolved = AuthorizedDatasetTriangulationResolutionV1(
+        authorized_core=resolution.core.status,
+        hedera_mirror=resolution.mirror_resolution,
+        dataset_registry_event=parsed.status,
+    )
     return AuthorizedDatasetTriangulationV1Result(
-        consistency=_aggregate(hcs.consistency, compared.consistency, parsed),
+        consistency=_aggregate(hcs.consistency, compared.consistency, parsed, resolved),
         relationships=(*hcs.relationships, *compared.relationships),
         report=report,
-        resolution=AuthorizedDatasetTriangulationResolutionV1(
-            authorized_core=resolution.core.status,
-            hedera_mirror=resolution.mirror_resolution,
-            dataset_registry_event=parsed.status,
-        ),
+        resolution=resolved,
     )

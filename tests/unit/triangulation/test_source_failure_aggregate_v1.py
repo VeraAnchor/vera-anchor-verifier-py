@@ -1,15 +1,18 @@
 import asyncio
+import base64
 import dataclasses
 import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
+from urllib.parse import urlsplit
 
 import pytest
 from payload_anchor_stub_v1 import ANCHOR_REQUEST_REF, stub_payload_anchor
 
 import vera_anchor_verifier.triangulation.authorized_dataset_v1 as dataset_module
 import vera_anchor_verifier.triangulation.authorized_ingest_v1 as ingest_module
+import vera_anchor_verifier.triangulation.public_v1 as public_module
 from vera_anchor_verifier.auth import create_static_bearer_auth_provider_v1
 from vera_anchor_verifier.contracts import (
     VerificationFact,
@@ -49,7 +52,23 @@ from vera_anchor_verifier.resolvers.core_authorized_v1 import (
     AuthorizedHcsTransactionV1,
     CoreAuthorizedV1Config,
 )
-from vera_anchor_verifier.resolvers.hedera_mirror_v1 import HederaMessageObservationV1
+from vera_anchor_verifier.resolvers.explorer_public_v1 import (
+    ExplorerPublicationV1,
+    ExplorerPublicRecordV1,
+)
+from vera_anchor_verifier.resolvers.explorer_publication_v1 import (
+    ExplorerPublicationDisclosureV1,
+    ExplorerPublishedEvidenceV1,
+)
+from vera_anchor_verifier.resolvers.explorer_transport_v1 import ExplorerPublicTransportV1
+from vera_anchor_verifier.resolvers.hedera_mirror_v1 import (
+    HederaMessageLocatorV1,
+    HederaMessageObservationV1,
+    HederaMirrorFetchResponseV1,
+    HederaMirrorV1Config,
+    resolve_hedera_message_v1,
+    resolve_hedera_publication_v1,
+)
 from vera_anchor_verifier.triangulation.compare_v1 import (
     TriangulationFactPlanV1,
     TriangulationRelationshipPlanV1,
@@ -58,6 +77,7 @@ from vera_anchor_verifier.triangulation.compare_v1 import (
 )
 from vera_anchor_verifier.triangulation.public_v1 import (
     PublicTriangulationResolutionV1,
+    PublicTriangulationV1Config,
     PublicTriangulationV1Result,
 )
 
@@ -363,7 +383,7 @@ def _run_dataset(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
     )
 
 
-def _run_ingest(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
+def _run_ingest(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str], override=None):
     async def fake_verify(**kwargs):
         return _ingest_source(cell["source"], "receipt" in kwargs)
 
@@ -375,7 +395,8 @@ def _run_ingest(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
 
     async def fake_resolve(resolver_config, resolver_input):
         del resolver_config, resolver_input
-        return _resolution("ingest", payload, cell["observation"])
+        base = _resolution("ingest", payload, cell["observation"])
+        return base if override is None else override(base)
 
     def fake_receipt_verifier(value):
         del value
@@ -1029,3 +1050,395 @@ def test_source_failed_report_and_conflict_labelled_twin_share_source_failure_co
     assert "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED" in a.reason_codes
     assert "POLICY_SOURCE_VERIFICATION_FAILED" in a.reason_codes
     assert not [code for code in a.reason_codes if "CONFLICT" in code]
+
+
+INVALID_CELLS: list[dict[str, str]] = MATRIX["invalid_resolution_cells"]
+PUBLIC_SUBJECT = cast(
+    VerificationSubject, {"kind": "dataset", "id": DATASET_KEY, "hedera_network": NETWORK}
+)
+
+
+def _public_evidence(invalid: str) -> ExplorerPublishedEvidenceV1:
+    record = (
+        ExplorerPublicRecordV1(
+            status="invalid",
+            reason_code="PUBLIC_DATASET_RESPONSE_INVALID",
+            observation=None,
+            publication=None,
+        )
+        if invalid == "public_record"
+        else ExplorerPublicRecordV1(
+            status="resolved",
+            reason_code=None,
+            observation=VerificationObservation(
+                id="dataset.public_record",
+                subject=PUBLIC_SUBJECT,
+                source="public_record",
+                facts=(_available("dataset_fingerprint", FINGERPRINT),),
+            ),
+            publication=ExplorerPublicationV1(
+                hedera_network=NETWORK,
+                entity_kind="dataset_version",
+                entity_id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+                transaction_id="0.0.123@1793836800.000000001",
+                message_id="7@0.0.12345",
+                topic_id="0.0.12345",
+                sequence_number=7,
+            ),
+        )
+    )
+    disclosure = (
+        ExplorerPublicationDisclosureV1(
+            status="invalid",
+            reason_code="PUBLICATION_RECEIPT_INVALID",
+            receipt_observation=None,
+            message_binding_observation=None,
+        )
+        if invalid == "publication_disclosure"
+        else ExplorerPublicationDisclosureV1(
+            status="resolved",
+            reason_code=None,
+            receipt_observation=VerificationObservation(
+                id="dataset.publication_receipt",
+                subject=PUBLIC_SUBJECT,
+                source="public_record",
+                facts=(
+                    _available("publication.proof.dataset_key", DATASET_KEY),
+                    _available("publication.proof.fingerprint", FINGERPRINT),
+                ),
+            ),
+            message_binding_observation=VerificationObservation(
+                id="dataset.core_binding",
+                subject=PUBLIC_SUBJECT,
+                source="public_record",
+                facts=(
+                    _available("publication.message_sha3_512", DIGEST),
+                    _available("publication.message_bytes", 256),
+                ),
+            ),
+        )
+    )
+    return ExplorerPublishedEvidenceV1(public_record=record, disclosure=disclosure)
+
+
+def _run_public_invalid(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
+    async def fake_verify(**kwargs):
+        del kwargs
+        return _dataset_source(cell["source"])
+
+    async def fake_publication(transport, request):
+        del transport, request
+        return _public_evidence(cell["invalid"])
+
+    async def fake_mirror(config, publication, subject):
+        del config, publication, subject
+        if cell["invalid"] == "hedera_mirror":
+            return HederaMessageObservationV1(
+                status="invalid", reason_code="MIRROR_REFERENCE_INVALID", observation=None
+            )
+        return HederaMessageObservationV1(
+            status="resolved",
+            reason_code=None,
+            observation=_message("dataset", "hedera_mirror", DIGEST),
+        )
+
+    monkeypatch.setattr(public_module, "verify_dataset_v1_with_intent", fake_verify)
+    monkeypatch.setattr(public_module, "resolve_explorer_dataset_publication_v1", fake_publication)
+    monkeypatch.setattr(public_module, "resolve_hedera_publication_v1", fake_mirror)
+    return asyncio.run(
+        public_module.triangulate_dataset_v1(
+            PublicTriangulationV1Config(
+                explorer=ExplorerPublicTransportV1(base_url="https://explorer.example.test")
+            ),
+            bundle={},
+            files=[],
+            intent={"subject": PUBLIC_SUBJECT, "expected": []},
+        )
+    )
+
+
+def _core_invalid(base: AuthorizedHcsObservationsV1Result) -> AuthorizedHcsObservationsV1Result:
+    return dataclasses.replace(
+        base,
+        core=AuthorizedHcsEvidenceV1Result(
+            status="invalid", reason_code="CORE_AUTHORIZED_REQUEST_REJECTED", evidence=None
+        ),
+        authorized_observation=None,
+        mirror=None,
+        mirror_resolution="not_resolved",
+    )
+
+
+def _mirror_invalid(base: AuthorizedHcsObservationsV1Result) -> AuthorizedHcsObservationsV1Result:
+    return dataclasses.replace(
+        base,
+        mirror=HederaMessageObservationV1(
+            status="invalid", reason_code="MIRROR_REFERENCE_INVALID", observation=None
+        ),
+        mirror_resolution="invalid",
+    )
+
+
+def _run_invalid(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
+    if cell["kind"] == "public_triangulation":
+        return _run_public_invalid(monkeypatch, cell)
+    override = _core_invalid if cell["invalid"] == "authorized_core" else _mirror_invalid
+    if cell["kind"] == "authorized_dataset_triangulation":
+        return _run_dataset_with(
+            monkeypatch, cell["source"], override, _dataset_payload("consistent")
+        )
+    return _run_ingest(
+        monkeypatch,
+        {"source": cell["source"], "registry": "consistent", "observation": "corroborated"},
+        override,
+    )
+
+
+def _invalid_policy(portable: Any, kind: str) -> VerificationPolicyV1:
+    return VerificationPolicyV1(
+        schema_version=VERIFICATION_POLICY_SCHEMA_VERSION,
+        subject=cast(Any, portable.core["intent"]["subject"]),
+        report_kind=cast(Any, kind),
+        required_checks=("intent.subject",),
+    )
+
+
+def test_invalid_resolution_cells_cover_every_combination_once() -> None:
+    assert len(INVALID_CELLS) == 14
+    assert len({f"{c['kind']}/{c['invalid']}/{c['source']}" for c in INVALID_CELLS}) == 14
+
+
+@pytest.mark.parametrize(
+    "cell",
+    [cell for cell in INVALID_CELLS if cell["kind"] != "execution_triangulation"],
+    ids=lambda cell: f"{cell['kind']}-{cell['invalid']}=invalid-source={cell['source']}",
+)
+def test_invalid_resolution_is_a_contradiction_everywhere(
+    monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]
+) -> None:
+    out = _run_invalid(monkeypatch, cell)
+    assert out.consistency == cell["consistency"]
+    prefix = "ingest" if cell["kind"] == "authorized_ingest_triangulation" else "dataset"
+    assert _failed_source_checks(out.report) == (
+        [f"{prefix}.source_binding"] if cell["source"] == "mismatch" else []
+    )
+    portable = create_portable_verification_report_v1(
+        PortableVerificationReportV1Input(kind=cast(Any, cell["kind"]), result=cast(Any, out))
+    )
+    validity = validate_portable_verification_report_v1(portable)
+    assert validity.status == "valid"
+    assert validity.aggregate_interpretation == PortableAggregateInterpretationV1(
+        recorded="conflict", current="conflict", legacy_rule_applied=False
+    )
+    decision = assess_portable_verification_policy_v1(
+        portable, _invalid_policy(portable, cell["kind"])
+    )
+    assert decision.decision == "deny"
+    assert cell["policy_reason_code"] in decision.reason_codes
+    assert ("POLICY_SOURCE_VERIFICATION_FAILED" in decision.reason_codes) == (
+        cell["source"] == "mismatch"
+    )
+
+    # The builder no longer accepts the earlier label for this result.
+    with pytest.raises(TypeError, match=r"Inconsistent .* aggregate"):
+        create_portable_verification_report_v1(
+            PortableVerificationReportV1Input(
+                kind=cast(Any, cell["kind"]),
+                result=cast(Any, dataclasses.replace(out, consistency=cell["earlier_label"])),
+            )
+        )
+    # A report saved with the earlier label stays valid and is read as conflict.
+    earlier = _relabel(portable, cell["earlier_label"])
+    earlier_validity = validate_portable_verification_report_v1(earlier)
+    assert earlier_validity.status == "valid"
+    assert earlier_validity.aggregate_interpretation == PortableAggregateInterpretationV1(
+        recorded=cell["earlier_label"], current="conflict", legacy_rule_applied=True
+    )
+    earlier_decision = assess_portable_verification_policy_v1(
+        earlier, _invalid_policy(portable, cell["kind"])
+    )
+    assert earlier_decision.decision == "deny"
+    assert earlier_decision.reason_codes == decision.reason_codes
+
+
+RESPONSE_CELLS: list[dict[str, Any]] = MATRIX["mirror_response_cells"]
+MIRROR_TOPIC = "0.0.12345"
+MIRROR_TX = "0.0.123@1793836800.000000001"
+MIRROR_CONSENSUS = "1793836800.000000001"
+CONFLICT_CODES = (
+    "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+    "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+    "POLICY_VERIFICATION_CONFLICT",
+)
+
+
+def _mirror_config(response: str) -> HederaMirrorV1Config:
+    """A configured Mirror whose topic message or transaction response is the named one."""
+
+    def row(**override: object) -> HederaMirrorFetchResponseV1:
+        body = {
+            "topic_id": MIRROR_TOPIC,
+            "sequence_number": 7,
+            "consensus_timestamp": MIRROR_CONSENSUS,
+            "message": base64.b64encode(b"well-formed message bytes").decode("ascii"),
+            **override,
+        }
+        return HederaMirrorFetchResponseV1(status=200, headers={}, body=json.dumps(body).encode())
+
+    async def fetch(
+        url: str, headers: Any, timeout_ms: int, max_response_bytes: int
+    ) -> HederaMirrorFetchResponseV1:
+        del headers, timeout_ms, max_response_bytes
+        path = urlsplit(url).path
+        if path.endswith(f"/topics/{MIRROR_TOPIC}/messages/7"):
+            if response == "unparseable":
+                return HederaMirrorFetchResponseV1(status=200, headers={}, body=b"not json")
+            if response == "empty":
+                return HederaMirrorFetchResponseV1(status=200, headers={}, body=b"{}")
+            if response == "http_error":
+                return HederaMirrorFetchResponseV1(status=500, headers={}, body=b"error")
+            if response == "schema_invalid":
+                return row(message="%%%%")
+            if response == "scope_mismatch":
+                return row(topic_id="0.0.999")
+            return row()
+        if path.endswith("/transactions/0.0.123-1793836800-000000001"):
+            result = "INVALID_SIGNATURE" if response == "transaction_failed" else "SUCCESS"
+            body = {
+                "transactions": [
+                    {
+                        "transaction_id": "0.0.123-1793836800-000000001",
+                        "result": result,
+                        "consensus_timestamp": MIRROR_CONSENSUS,
+                    }
+                ]
+            }
+            return HederaMirrorFetchResponseV1(
+                status=200, headers={}, body=json.dumps(body).encode()
+            )
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    return HederaMirrorV1Config(
+        base_urls={"testnet": "https://mirror.example.test/api/v1"}, fetch_impl=fetch
+    )
+
+
+def _run_response(monkeypatch: pytest.MonkeyPatch, cell: dict[str, Any]):
+    config = _mirror_config(cell["response"])
+    if cell["kind"] == "public_triangulation":
+
+        async def fake_verify(**kwargs):
+            del kwargs
+            return _dataset_source(cell["source"])
+
+        async def fake_publication(transport, request):
+            del transport, request
+            return _public_evidence("none")
+
+        async def real_mirror(_config, publication, subject):
+            return await resolve_hedera_publication_v1(config, publication, subject)
+
+        monkeypatch.setattr(public_module, "verify_dataset_v1_with_intent", fake_verify)
+        monkeypatch.setattr(
+            public_module, "resolve_explorer_dataset_publication_v1", fake_publication
+        )
+        monkeypatch.setattr(public_module, "resolve_hedera_publication_v1", real_mirror)
+        out = asyncio.run(
+            public_module.triangulate_dataset_v1(
+                PublicTriangulationV1Config(
+                    explorer=ExplorerPublicTransportV1(base_url="https://explorer.example.test"),
+                    mirror=config,
+                ),
+                bundle={},
+                files=[],
+                intent={"subject": PUBLIC_SUBJECT, "expected": []},
+            )
+        )
+        return out, out.resolution.hedera_mirror
+    kind = "dataset" if cell["kind"] == "authorized_dataset_triangulation" else "ingest"
+    mirror = asyncio.run(
+        resolve_hedera_message_v1(
+            config,
+            HederaMessageLocatorV1(
+                hedera_network=NETWORK,
+                topic_id=MIRROR_TOPIC,
+                sequence_number=7,
+                transaction_id=MIRROR_TX,
+            ),
+            cast(
+                VerificationSubject,
+                {
+                    "kind": kind,
+                    "id": DATASET_KEY if kind == "dataset" else INGEST_KEY,
+                    "hedera_network": NETWORK,
+                },
+            ),
+        )
+    )
+    assert (mirror.status, mirror.reason_code) == (
+        cell["mirror_status"],
+        cell["mirror_reason_code"],
+    )
+
+    def override(base: AuthorizedHcsObservationsV1Result) -> AuthorizedHcsObservationsV1Result:
+        return dataclasses.replace(base, mirror=mirror, mirror_resolution=mirror.status)
+
+    if kind == "dataset":
+        out = _run_dataset_with(
+            monkeypatch, cell["source"], override, _dataset_payload("consistent")
+        )
+    else:
+        out = _run_ingest(
+            monkeypatch,
+            {"source": cell["source"], "registry": "consistent", "observation": "corroborated"},
+            override,
+        )
+    return out, mirror.status
+
+
+def test_mirror_response_cells_cover_every_combination_once() -> None:
+    assert len(RESPONSE_CELLS) == 54
+    assert len({f"{c['kind']}/{c['response']}/{c['source']}" for c in RESPONSE_CELLS}) == 54
+    for cell in RESPONSE_CELLS:
+        assert (cell["consistency"] == "conflict") == cell["contradiction"]
+
+
+@pytest.mark.parametrize(
+    "cell",
+    [cell for cell in RESPONSE_CELLS if cell["kind"] != "execution_triangulation"],
+    ids=lambda cell: f"{cell['kind']}-{cell['response']}-source={cell['source']}",
+)
+def test_mirror_response_contradiction_is_conflict_and_malformed_never_is(
+    monkeypatch: pytest.MonkeyPatch, cell: dict[str, Any]
+) -> None:
+    out, mirror_status = _run_response(monkeypatch, cell)
+    assert mirror_status == cell["mirror_status"]
+    assert out.consistency == cell["consistency"]
+    prefix = "ingest" if cell["kind"] == "authorized_ingest_triangulation" else "dataset"
+    assert _failed_source_checks(out.report) == (
+        [f"{prefix}.source_binding"] if cell["source"] == "mismatch" else []
+    )
+    portable = create_portable_verification_report_v1(
+        PortableVerificationReportV1Input(kind=cast(Any, cell["kind"]), result=cast(Any, out))
+    )
+    validity = validate_portable_verification_report_v1(portable)
+    assert validity.status == "valid"
+    assert validity.aggregate_interpretation == PortableAggregateInterpretationV1(
+        recorded=cell["consistency"], current=cell["consistency"], legacy_rule_applied=False
+    )
+    decision = assess_portable_verification_policy_v1(
+        portable, _invalid_policy(portable, cell["kind"])
+    )
+    assert decision.decision != "allow"
+    conflicts = [code for code in decision.reason_codes if code in CONFLICT_CODES]
+    assert bool(conflicts) == cell["contradiction"]
+    # The authorized builders never accept conflict for a malformed response. The
+    # public builder still accepts a caller-stated conflict, as earlier releases did.
+    if not cell["contradiction"] and cell["kind"] != "public_triangulation":
+        with pytest.raises(TypeError, match=r"Inconsistent .* aggregate"):
+            create_portable_verification_report_v1(
+                PortableVerificationReportV1Input(
+                    kind=cast(Any, cell["kind"]),
+                    result=cast(Any, dataclasses.replace(out, consistency="conflict")),
+                )
+            )

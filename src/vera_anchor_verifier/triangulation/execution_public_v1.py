@@ -26,6 +26,7 @@ from .execution_plan_v1 import (
     ExecutionTriangulationPlanV1,
     prepare_execution_triangulation_v1,
 )
+from .resolution_contradiction_v1 import execution_mirror_contradiction_v1
 
 type PublicExecutionTriangulationStatusV1 = Literal[
     "resolved",
@@ -121,23 +122,25 @@ async def triangulate_public_execution_v1(
             relationships=plan.triangulation.relationships,
         )
     )
-    # A Mirror conflict is a contradiction and outranks a source failure.
+    # A Mirror conflict is a contradiction: the aggregate is conflict even when a
+    # local source check also failed. A malformed (invalid) Mirror response is not.
+    # The public status keeps the Mirror status unless Mirror or the comparison conflicts.
     comparison = (
         replace(compared, consistency="conflict")
-        if mirror.status == "conflict" and compared.consistency != "conflict"
+        if execution_mirror_contradiction_v1(mirror.status) and compared.consistency != "conflict"
         else compared
     )
 
     status: PublicExecutionTriangulationStatusV1 = (
         "conflict"
-        if mirror.status == "conflict" or comparison.consistency == "conflict"
+        if mirror.status == "conflict" or compared.consistency == "conflict"
         else mirror.status
     )
     reason_code = (
         mirror.reason_code
         if mirror.status == "conflict"
         else "EXECUTION_COMPARISON_CONFLICT"
-        if comparison.consistency == "conflict"
+        if compared.consistency == "conflict"
         else "EXECUTION_SOURCE_VERIFICATION_FAILED"
         if comparison.consistency == "source_failed"
         else mirror.reason_code

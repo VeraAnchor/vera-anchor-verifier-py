@@ -4,9 +4,14 @@ All notable changes to the Vera Anchor Verifier SDK for Python are documented he
 
 The project follows semantic versioning while the public API remains pre-1.0.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-19
 
-### Breaking (0.4.0)
+From 0.4.0 the Python and JavaScript SDKs share version numbers; this release
+follows 0.2.2 directly.
+
+### Breaking
+
+This section lists every breaking change since 0.2.2.
 
 Reason codes no longer say `CONFLICT` for a source failure. A code that names a
 conflict now always means a contradiction between independent observations. A
@@ -26,7 +31,7 @@ Old code → new code:
   `POLICY_SOURCE_VERIFICATION_FAILED` for a failed finding that is not a
   contradiction.
 
-Other breaking changes:
+Aggregates, reports and inputs:
 
 - `POLICY_PUBLIC_EVIDENCE_CONFLICT`, `POLICY_AUTHORIZED_EVIDENCE_CONFLICT` and
   `POLICY_VERIFICATION_CONFLICT` remain for contradictions. A contradiction
@@ -45,17 +50,45 @@ Other breaking changes:
   rejects any other aggregate alongside a Mirror conflict.
 - `EvidenceConsistency` adds `source_failed`. Code that switches exhaustively
   over it must handle the new value.
-
+- An invalid resolution is now a contradiction in the aggregate, not only in
+  policy: an invalid public record, publication disclosure or authorized Core
+  read, or a Hedera Mirror resolution reported `invalid` because the evidence's
+  own transaction reference is malformed, makes the aggregate `conflict` in the
+  triangulation result, the report builder and the validator's `current`.
+  Earlier releases could label it `incomplete` or `source_failed` while policy
+  already denied it as a contradiction.
+- Hedera Mirror responses: well-formed Mirror data that contradicts the
+  evidence is a contradiction (`conflict`); a malformed, unparseable, empty or
+  error response leaves the evidence unestablished (`incomplete`, or
+  `source_failed` with a source failure), never `conflict`.
+  - The message resolver now reports a well-formed topic message for another
+    topic or sequence as `conflict` with `MIRROR_MESSAGE_SCOPE_MISMATCH`. It used
+    to report `unavailable` with `MIRROR_MESSAGE_SCOPE_INVALID`. A row is compared
+    only after it is otherwise well formed; a malformed row stays `unavailable`.
+  - Execution policy no longer denies a malformed execution Mirror response
+    (public `status` `invalid`) as a contradiction: the requirement is
+    unresolved. A Mirror conflict or a `conflict` aggregate is still a
+    contradiction, and so is an invalid public record acquisition.
+- The execution report builder derives the aggregate, `status` and
+  `reason_code` from the Mirror status, the comparison and the findings, and
+  rejects a result that states anything else, for example a caller-stated
+  `conflict` for a pure source failure.
 - Authorized Ingest triangulation now reads the committed receipt from Core's anchor request
   (`anchor_request: {"id", "proof_date"}`, required). It used to read the receipt from the
   decrypted HCS message, which for Core's receipt anchors carries the anchor envelope, so a real
   deployment could never resolve the receipt. `hcs_reference` is now optional.
+  Core's `proof_date` is accepted only in a form that represents the requested
+  date exactly (`YYYY-MM-DD`, or UTC midnight of that date); a
+  timezone-shifted timestamp is rejected, never rounded to the nearest
+  midnight. Shared vectors cover the accepted and rejected forms.
 - `CoreAuthorizationRequestV1.path` is now `str` and `method` is `"POST"` or `"GET"`: the auth
   provider is also called for `GET /v1/merkle/anchor/requests/<id>`. `CoreAuthorizedV1Config`
   adds `get_impl`, the GET transport for that read.
-- `AuthorizedIngestTriangulationV1Result` adds `payload_anchor`.
-
-### Changed
+- `AuthorizedIngestTriangulationV1Result` adds `payload_anchor`. Authorized
+  Ingest reports with payload-anchor findings record a `payload_anchor` block in
+  their context, so their digests differ from reports built without it.
+- `VerificationPolicyAssuranceV1` adds `local_ledger_decryption`. Code that
+  matches exhaustively over it must handle the new value.
 
 - A failed source check is no longer reported as aggregate consistency
   `conflict`. `conflict` is now reserved for contradictions between independent
@@ -76,6 +109,24 @@ Other breaking changes:
 
 ### Added
 
+- Policy assurance `local_ledger_decryption` (requirement
+  `assurance.local_ledger_decryption`), opt-in and off by default: denies an
+  authorized Ingest result whose only ledger basis is `core_attested` with
+  `POLICY_LEDGER_BASIS_CORE_ATTESTED`. Other results leave it unresolved.
+- `payload_anchor.transaction_binding` (`mirror_bound`, `core_reported` or
+  `none`): Core's transaction id is `mirror_bound` only when Mirror's
+  transaction record and topic message have the same consensus timestamp. A
+  different timestamp is a `ledger_metadata` contradiction. Only a
+  `mirror_bound` id is used to check a held receipt's transaction reference.
+- Optional `context.reconstruction_context` block in Dataset reports
+  (`verification`, `public_triangulation` and `authorized_dataset_triangulation`
+  with a Dataset subject), included only when the caller passes
+  `reconstruction_context` to the report builder. It records
+  `stored_context_used`, the trust basis
+  `{"source": "core_stored", "ledger_authenticated": false}`, `context_version`
+  and `context_sha3_512`, the canonical SHA3-512 digest of the context
+  (`compute_dataset_reconstruction_context_digest_v1`), never the rule values.
+  Reports without it keep identical digests; the validator accepts both.
 - Ingest payload-anchor verification (`core-payload-anchor-v1`), integrated into authorized
   Ingest triangulation: `payload_hash`, `payload_bytes` and `anchor_hash` recomputation, a strict
   `core:merkleAnchorEventEnvelope` version 2 parser, Mirror binding of Core's ledger metadata,
@@ -127,7 +178,9 @@ Other breaking changes:
   - an authorized Dataset or Ingest report labelled as releases before the
     Dataset source-failure fix did (`consistent` or `incomplete`, ignoring
     source findings) stays valid;
-  - an execution report labelling a Mirror conflict `incomplete` stays valid.
+  - an execution report labelling a Mirror conflict `incomplete` stays valid;
+  - a report labelling an invalid resolution `incomplete` or `source_failed`
+    stays valid, with `current` `conflict`.
 
   `aggregate_interpretation` names the earlier rule in each case.
   `source_failed` is accepted only where the current rule derives it, and only

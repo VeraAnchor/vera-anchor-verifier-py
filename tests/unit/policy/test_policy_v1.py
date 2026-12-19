@@ -1,7 +1,7 @@
 import asyncio
 from dataclasses import replace
 from types import SimpleNamespace
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 import pytest
 
@@ -1054,4 +1054,138 @@ def test_rejects_invalid_policy_contracts() -> None:
                 report_kind="public_triangulation",
                 required_checks=("dataset.source_binding",),
             ),
+        )
+
+def _neutral_payload_anchor():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "triangulation" / "payload_anchor_stub_v1.py"
+    spec = importlib.util.spec_from_file_location("_payload_anchor_stub_v1", path)
+    assert spec is not None and spec.loader is not None
+    stub = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stub)
+    return stub.neutral_payload_anchor_v1()
+
+
+def anchored_ingest_result(
+    basis: Literal["core_attested", "local_decrypt"],
+) -> AuthorizedIngestTriangulationV1Result:
+    """A current-format result: the payload-anchor chain passed on the given ledger basis."""
+    from vera_anchor_verifier.triangulation.ingest_payload_anchor_v1 import (
+        INGEST_PAYLOAD_ANCHOR_CHECKS,
+    )
+
+    base = authorized_ingest_result()
+    stub = _neutral_payload_anchor()
+    local = basis == "local_decrypt"
+    findings = tuple(
+        replace(entry, outcome="pass", reason_code=None)
+        if local and entry.check_id == INGEST_PAYLOAD_ANCHOR_CHECKS.ledger_decrypt
+        else entry
+        for entry in stub.findings
+    )
+    return replace(
+        base,
+        report=replace(base.report, findings=(*base.report.findings, *findings)),
+        payload_anchor=replace(
+            stub.summary,
+            ledger_basis=basis,
+            ledger_decrypt="decrypted" if local else "not_requested",
+        ),
+    )
+
+
+def _local_decryption_policy() -> VerificationPolicyV1:
+    return replace(
+        authorized_ingest_policy(),
+        required_assurance=("mirror_corroboration", "local_ledger_decryption"),
+    )
+
+
+def _run_anchored(monkeypatch: pytest.MonkeyPatch, basis, policy: VerificationPolicyV1):
+    current = anchored_ingest_result(basis)
+
+    async def fake_triangulate(config, input):
+        del config, input
+        return current
+
+    monkeypatch.setattr(module, "triangulate_authorized_ingest_v1", fake_triangulate)
+    return run(
+        triangulate_authorized_ingest_with_policy_v1(
+            cast(AuthorizedIngestTriangulationV1Config, object()),
+            authorized_ingest_input(),
+            policy,
+        )
+    )
+
+
+def test_local_ledger_decryption_is_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    workflow = _run_anchored(monkeypatch, "core_attested", authorized_ingest_policy())
+    assert workflow.policy.decision == "allow"
+    assert not any(
+        requirement.key == "assurance.local_ledger_decryption"
+        for requirement in workflow.policy.requirements
+    )
+
+
+def test_local_ledger_decryption_denies_core_attested_basis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workflow = _run_anchored(monkeypatch, "core_attested", _local_decryption_policy())
+    assert workflow.policy.decision == "deny"
+    assert (
+        "assurance.local_ledger_decryption",
+        "fail",
+        "POLICY_LEDGER_BASIS_CORE_ATTESTED",
+    ) in [(r.key, r.outcome, r.reason_code) for r in workflow.policy.requirements]
+    assert workflow.policy.reason_codes == ("POLICY_LEDGER_BASIS_CORE_ATTESTED",)
+
+
+def test_local_ledger_decryption_passes_local_decrypt(monkeypatch: pytest.MonkeyPatch) -> None:
+    workflow = _run_anchored(monkeypatch, "local_decrypt", _local_decryption_policy())
+    assert workflow.policy.decision == "allow"
+    assert ("assurance.local_ledger_decryption", "pass", None) in [
+        (r.key, r.outcome, r.reason_code) for r in workflow.policy.requirements
+    ]
+
+
+def test_local_ledger_decryption_unresolved_without_ledger_basis() -> None:
+    legacy = create_portable_verification_report_v1(
+        PortableVerificationReportV1Input(
+            kind="authorized_ingest_triangulation", result=authorized_ingest_result()
+        )
+    )
+    decision = assess_portable_verification_policy_v1(legacy, _local_decryption_policy())
+    assert (
+        "assurance.local_ledger_decryption",
+        "unresolved",
+        "POLICY_ASSURANCE_NOT_ESTABLISHED",
+    ) in [(r.key, r.outcome, r.reason_code) for r in decision.requirements]
+    assert (
+        assess_portable_verification_policy_v1(
+            legacy, replace(_local_decryption_policy(), on_unresolved="deny")
+        ).decision
+        == "deny"
+    )
+
+
+def test_rejects_duplicate_or_unknown_assurance_dimensions() -> None:
+    legacy = create_portable_verification_report_v1(
+        PortableVerificationReportV1Input(
+            kind="authorized_ingest_triangulation", result=authorized_ingest_result()
+        )
+    )
+    with pytest.raises(TypeError, match="Duplicate required assurance"):
+        assess_portable_verification_policy_v1(
+            legacy,
+            replace(
+                authorized_ingest_policy(),
+                required_assurance=("local_ledger_decryption", "local_ledger_decryption"),
+            ),
+        )
+    with pytest.raises(TypeError, match="Unsupported assurance dimension"):
+        assess_portable_verification_policy_v1(
+            legacy,
+            replace(authorized_ingest_policy(), required_assurance=cast(Any, ("core_attested",))),
         )

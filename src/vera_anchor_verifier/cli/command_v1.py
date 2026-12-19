@@ -244,7 +244,9 @@ def _check_policy(value: object) -> VerificationPolicyV1:
         or not isinstance(checks, list)
         or not all(isinstance(item, str) for item in checks)
         or not isinstance(assurance, list)
-        or not all(item == "mirror_corroboration" for item in assurance)
+        or not all(
+            item in ("mirror_corroboration", "local_ledger_decryption") for item in assurance
+        )
         or report_kind not in _REPORT_KINDS
         or on_unresolved not in {"review", "deny"}
     ):

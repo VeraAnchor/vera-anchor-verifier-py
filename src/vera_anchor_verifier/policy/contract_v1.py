@@ -11,7 +11,11 @@ from ..reports.portable_v1 import (
 
 VERIFICATION_POLICY_SCHEMA_VERSION = "va.verification-policy.v1"
 
-type VerificationPolicyAssuranceV1 = Literal["mirror_corroboration"]
+#: Assurance dimensions are independent; they are not a numeric trust score.
+#: local_ledger_decryption (opt-in): the Ingest ledger plaintext was decrypted by the
+#: verifier from Mirror-bound bytes. A result whose only ledger basis is Core's attested
+#: decryption (core_attested) is denied.
+type VerificationPolicyAssuranceV1 = Literal["mirror_corroboration", "local_ledger_decryption"]
 type VerificationPolicyDecisionStatusV1 = Literal["allow", "deny", "review"]
 type VerificationPolicyRequirementOutcomeV1 = Literal["pass", "fail", "unresolved"]
 type VerificationPolicyAuthorityV1 = Literal[
