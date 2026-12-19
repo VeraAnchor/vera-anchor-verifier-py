@@ -1,6 +1,6 @@
 {
   "schema_version": "va.conformance.legacy-execution-reports.v1",
-  "description": "execution_triangulation portable reports built offline (mocked Explorer and Mirror) by the published releases listed below, which predate source_failed. Each release pair produced byte-identical reports, stored once. Each must still validate unchanged; expected gives the aggregate each records and the aggregate the current rules derive. Earlier releases labelled a local source failure conflict with EXECUTION_SOURCE_OR_COMPARISON_CONFLICT, and labelled a Mirror conflict whose relationships were not contradicted incomplete.",
+  "description": "execution_triangulation portable reports built offline (mocked Explorer and Mirror) by the published releases listed below, which predate source_failed. Each release pair produced byte-identical reports, stored once. Each must still validate unchanged; expected gives the aggregate each records and the aggregate the current rules derive. Earlier releases labelled a local source failure conflict with EXECUTION_SOURCE_OR_COMPARISON_CONFLICT, and labelled a Mirror conflict whose relationships were not contradicted incomplete. A Mirror message-scope conflict was already conflict. A local source failure while Mirror was unavailable was labelled conflict with EXECUTION_SOURCE_OR_COMPARISON_CONFLICT; the current rules read it as source_failed.",
   "expected": {
     "execution_triangulation.source_pass": {
       "recorded": "incomplete",
@@ -21,6 +21,14 @@
     "execution_triangulation.mirror_tx_failed_source_mismatch": {
       "recorded": "conflict",
       "current": "conflict"
+    },
+    "execution_triangulation.mirror_message_scope": {
+      "recorded": "conflict",
+      "current": "conflict"
+    },
+    "execution_triangulation.mirror_unavailable_source_mismatch": {
+      "recorded": "conflict",
+      "current": "source_failed"
     }
   },
   "groups": [
@@ -3746,6 +3754,1498 @@
                       "key": "acceptance_anchor.sequence_number",
                       "outcome": "pass",
                       "reason_code": null
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "status": "incomplete"
+                }
+              ],
+              "targets": [
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.public_record.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "public_record",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                },
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.provided_evidence.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "provided_evidence",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                }
+              ]
+            }
+          }
+        },
+        "execution_triangulation.mirror_message_scope": {
+          "schema_version": "va.portable-verification-report.v1",
+          "kind": "execution_triangulation",
+          "core_sha3_512": "2d15f7b5c9261a6f82112fa267d282825752df9f1d167efad15c546a87b74283a42ee9275083ff7ab01012bc490ebc9eb5cc28a69df023a918874c3e01a5288a",
+          "report_sha3_512": "3660d897823d2ec5e40ec47d402307bf260525bf31f410a539e594d4ed8a7bb45c47dbf433d9a8fa073bf001ca8a82c6da8bb27ad679df9e5d8f33ac2e71d1f9",
+          "core": {
+            "schema_version": "va.verification-core.v1",
+            "intent": {
+              "subject": {
+                "kind": "execution",
+                "id": "11111111-1111-4111-8111-111111111111",
+                "hedera_network": "testnet"
+              },
+              "expected": []
+            },
+            "findings": [
+              {
+                "check_id": "acceptance.binding_link",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.contract_metadata",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.digest_recomputed",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.hcs_confirmation",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.precedes_execution",
+                "outcome": "indeterminate",
+                "reason_code": "AUTHORITATIVE_EXECUTION_TIME_UNAVAILABLE",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.state_confirmed",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "binding.contract_metadata",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "binding.digest_recomputed",
+                "outcome": "indeterminate",
+                "reason_code": "BINDING_RECOMPUTATION_UNAVAILABLE",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "execution.dataset_commitment",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "execution.identity",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "execution.network_scope",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "input.bounds",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": []
+              },
+              {
+                "check_id": "intent.program",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "intent.subject",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "parameters.commitment_matches",
+                "outcome": "indeterminate",
+                "reason_code": "PARAMETER_COMPARISON_UNAVAILABLE",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "profile.program_scope",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "public_evidence.available",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "public_evidence.contract_version",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.acceptance_link",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.binding_link",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.contract_metadata",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.digest_recomputed",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.hcs_receipt",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.pipeline_link",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.scope",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.sealed",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "software.pipeline_link",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "standards.baseline_reference",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "standards.capability_reference",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "standards.executor_reference",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "standards.reference_summary",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "standards.references_resolved",
+                "outcome": "indeterminate",
+                "reason_code": "STANDARDS_RESOLUTION_NOT_INDEPENDENTLY_VERIFIED",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "standards.requester_reference",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "standards.schema_references",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.sequence_number",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.topic_id",
+                "outcome": "fail",
+                "reason_code": "FACT_MISMATCH",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.transaction_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance.digest",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.sequence_number",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.topic_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.transaction_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.hedera_network",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.job_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.pipeline_hash",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.program",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.sequence_number",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.hedera", "execution.public"]
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.topic_id",
+                "outcome": "fail",
+                "reason_code": "FACT_MISMATCH",
+                "observation_ids": ["execution.hedera", "execution.public"]
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.transaction_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.hedera", "execution.public"]
+              }
+            ],
+            "observations": [
+              {
+                "id": "execution.hedera",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "hedera_mirror",
+                "resolver_id": "hedera.execution-mirror.v1",
+                "facts": [
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.999"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.999"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  }
+                ]
+              },
+              {
+                "id": "execution.provided",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "provided_evidence",
+                "facts": [
+                  {
+                    "key": "hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ]
+              },
+              {
+                "id": "execution.provided.claims",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "provided_evidence",
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ]
+              },
+              {
+                "id": "execution.public",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "public_record",
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ]
+              }
+            ]
+          },
+          "context": {
+            "verification_scope": {
+              "expected_program": "sage",
+              "profile": "sage-standards-v1",
+              "requested_result_id": null
+            },
+            "source_core_sha3_512": "3099ae204c452847186523fddce39c3f8d1580622a0ed409b6821953e4623503787133da0a314056c0d87d5d3f3c6e7353efdeaaace5f89095a7bb3bf513779b",
+            "public_execution": {
+              "hedera_resolution": "conflict",
+              "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+              "mirror_status": "conflict",
+              "public_record_acquisition": "resolved",
+              "reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+              "status": "conflict"
+            },
+            "triangulation": {
+              "consistency": "conflict",
+              "plan_relationships": [
+                {
+                  "comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "left_key": "execution.job_id",
+                      "right_key": "execution.job_id"
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "left_key": "execution.hedera_network",
+                      "right_key": "execution.hedera_network"
+                    },
+                    {
+                      "key": "execution.program",
+                      "left_key": "execution.program",
+                      "right_key": "execution.program"
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "left_key": "execution.pipeline_hash",
+                      "right_key": "execution.pipeline_hash"
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "left_key": "acceptance.digest",
+                      "right_key": "acceptance.digest"
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.public"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.public_record.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "left_observation_id": "execution.public",
+                  "right_observation_id": "execution.hedera"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.hedera"
+                }
+              ],
+              "relationships": [
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.program",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "status": "consistent"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "fail",
+                      "reason_code": "FACT_MISMATCH"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "status": "conflict"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "fail",
+                      "reason_code": "FACT_MISMATCH"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "status": "conflict"
+                }
+              ],
+              "targets": [
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.public_record.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "public_record",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                },
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.provided_evidence.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "provided_evidence",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                }
+              ]
+            }
+          }
+        },
+        "execution_triangulation.mirror_unavailable_source_mismatch": {
+          "schema_version": "va.portable-verification-report.v1",
+          "kind": "execution_triangulation",
+          "core_sha3_512": "6368103f6dc6bdbd00bbd4313d56e770b219b5187930835bf9b5e1c87c1c71d9e45293ba4966a0c079b15bb8a12613b493a6c08174be7c134b5eedc938cfa4b5",
+          "report_sha3_512": "0460ebbd6d7a22424235cec463e22366e70d95f66f3471dccec11afc2d3bf9f0943a17e855cbe350f54a7c30d9de960e2dba7061322f3beae4f2fcf7c14325af",
+          "core": {
+            "schema_version": "va.verification-core.v1",
+            "intent": {
+              "subject": {
+                "kind": "execution",
+                "id": "11111111-1111-4111-8111-111111111111",
+                "hedera_network": "testnet"
+              },
+              "expected": []
+            },
+            "findings": [
+              {
+                "check_id": "acceptance.binding_link",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.contract_metadata",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.digest_recomputed",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.hcs_confirmation",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.precedes_execution",
+                "outcome": "indeterminate",
+                "reason_code": "AUTHORITATIVE_EXECUTION_TIME_UNAVAILABLE",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "acceptance.state_confirmed",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "binding.contract_metadata",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "binding.digest_recomputed",
+                "outcome": "indeterminate",
+                "reason_code": "BINDING_RECOMPUTATION_UNAVAILABLE",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "execution.dataset_commitment",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "execution.identity",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "execution.network_scope",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "input.bounds",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": []
+              },
+              {
+                "check_id": "intent.program",
+                "outcome": "fail",
+                "reason_code": "PROGRAM_MISMATCH",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "intent.subject",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "parameters.commitment_matches",
+                "outcome": "indeterminate",
+                "reason_code": "PARAMETER_COMPARISON_UNAVAILABLE",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "profile.program_scope",
+                "outcome": "fail",
+                "reason_code": "EXECUTION_PROFILE_PROGRAM_MISMATCH",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "profile.standards_scope",
+                "outcome": "skipped",
+                "reason_code": "STANDARDS_PROFILE_NOT_SELECTED",
+                "observation_ids": []
+              },
+              {
+                "check_id": "public_evidence.available",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "public_evidence.contract_version",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.acceptance_link",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.binding_link",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.contract_metadata",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.digest_recomputed",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.hcs_receipt",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.pipeline_link",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.scope",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "result_evidence.sealed",
+                "outcome": "skipped",
+                "reason_code": null,
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "software.pipeline_link",
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING",
+                "observation_ids": ["execution.provided"]
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.sequence_number",
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.topic_id",
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.transaction_id",
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance.digest",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.sequence_number",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.topic_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.transaction_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.hedera_network",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.job_id",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.pipeline_hash",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.program",
+                "outcome": "pass",
+                "reason_code": null,
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ]
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.sequence_number",
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                "observation_ids": ["execution.hedera", "execution.public"]
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.topic_id",
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                "observation_ids": ["execution.hedera", "execution.public"]
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.transaction_id",
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE",
+                "observation_ids": ["execution.hedera", "execution.public"]
+              }
+            ],
+            "observations": [
+              {
+                "id": "execution.hedera",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "hedera_mirror",
+                "resolver_id": "hedera.execution-mirror.v1",
+                "facts": [
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.sequence_number",
+                    "state": "unavailable",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.topic_id",
+                    "state": "unavailable",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.transaction_id",
+                    "state": "unavailable",
+                    "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.sequence_number",
+                    "state": "unavailable",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.topic_id",
+                    "state": "unavailable",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.transaction_id",
+                    "state": "unavailable",
+                    "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+                  }
+                ]
+              },
+              {
+                "id": "execution.provided",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "provided_evidence",
+                "facts": [
+                  {
+                    "key": "hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ]
+              },
+              {
+                "id": "execution.provided.claims",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "provided_evidence",
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ]
+              },
+              {
+                "id": "execution.public",
+                "subject": {
+                  "kind": "execution",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "hedera_network": "testnet"
+                },
+                "source": "public_record",
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "state": "unavailable",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ]
+              }
+            ]
+          },
+          "context": {
+            "verification_scope": {
+              "expected_program": "other",
+              "profile": "execution-v1",
+              "requested_result_id": null
+            },
+            "source_core_sha3_512": "c53c99796abf15de2ed20343b047e6a770a443c674e5d2f30fb749c944039f19debf718d7e199d5fcbec06deaec1f8cf27cc18f352f8603d1763db960d7fe9d8",
+            "public_execution": {
+              "hedera_resolution": "unavailable",
+              "mirror_reason_code": "MIRROR_TRANSACTION_UNAVAILABLE",
+              "mirror_status": "unavailable",
+              "public_record_acquisition": "resolved",
+              "reason_code": "EXECUTION_SOURCE_OR_COMPARISON_CONFLICT",
+              "status": "conflict"
+            },
+            "triangulation": {
+              "consistency": "conflict",
+              "plan_relationships": [
+                {
+                  "comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "left_key": "execution.job_id",
+                      "right_key": "execution.job_id"
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "left_key": "execution.hedera_network",
+                      "right_key": "execution.hedera_network"
+                    },
+                    {
+                      "key": "execution.program",
+                      "left_key": "execution.program",
+                      "right_key": "execution.program"
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "left_key": "execution.pipeline_hash",
+                      "right_key": "execution.pipeline_hash"
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "left_key": "acceptance.digest",
+                      "right_key": "acceptance.digest"
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.public"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.public_record.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "left_observation_id": "execution.public",
+                  "right_observation_id": "execution.hedera"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.hedera"
+                }
+              ],
+              "relationships": [
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.program",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "status": "consistent"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "status": "incomplete"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
                     }
                   ],
                   "id": "provided_hedera",
@@ -7757,6 +9257,1498 @@
               ]
             }
           }
+        },
+        "execution_triangulation.mirror_message_scope": {
+          "context": {
+            "public_execution": {
+              "hedera_resolution": "conflict",
+              "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+              "mirror_status": "conflict",
+              "public_record_acquisition": "resolved",
+              "reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+              "status": "conflict"
+            },
+            "source_core_sha3_512": "3099ae204c452847186523fddce39c3f8d1580622a0ed409b6821953e4623503787133da0a314056c0d87d5d3f3c6e7353efdeaaace5f89095a7bb3bf513779b",
+            "triangulation": {
+              "consistency": "conflict",
+              "plan_relationships": [
+                {
+                  "comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "left_key": "execution.job_id",
+                      "right_key": "execution.job_id"
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "left_key": "execution.hedera_network",
+                      "right_key": "execution.hedera_network"
+                    },
+                    {
+                      "key": "execution.program",
+                      "left_key": "execution.program",
+                      "right_key": "execution.program"
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "left_key": "execution.pipeline_hash",
+                      "right_key": "execution.pipeline_hash"
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "left_key": "acceptance.digest",
+                      "right_key": "acceptance.digest"
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.public"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.public_record.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "left_observation_id": "execution.public",
+                  "right_observation_id": "execution.hedera"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.hedera"
+                }
+              ],
+              "relationships": [
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.program",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "status": "consistent"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "fail",
+                      "reason_code": "FACT_MISMATCH"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "status": "conflict"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "fail",
+                      "reason_code": "FACT_MISMATCH"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "status": "conflict"
+                }
+              ],
+              "targets": [
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.public_record.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "public_record",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                },
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.provided_evidence.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "provided_evidence",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                }
+              ]
+            },
+            "verification_scope": {
+              "expected_program": "sage",
+              "profile": "sage-standards-v1",
+              "requested_result_id": null
+            }
+          },
+          "core": {
+            "findings": [
+              {
+                "check_id": "acceptance.binding_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "acceptance.contract_metadata",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "acceptance.digest_recomputed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "acceptance.hcs_confirmation",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "acceptance.precedes_execution",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "AUTHORITATIVE_EXECUTION_TIME_UNAVAILABLE"
+              },
+              {
+                "check_id": "acceptance.state_confirmed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "binding.contract_metadata",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "binding.digest_recomputed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "BINDING_RECOMPUTATION_UNAVAILABLE"
+              },
+              {
+                "check_id": "execution.dataset_commitment",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "execution.identity",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "execution.network_scope",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "input.bounds",
+                "observation_ids": [],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "intent.program",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "intent.subject",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "parameters.commitment_matches",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "PARAMETER_COMPARISON_UNAVAILABLE"
+              },
+              {
+                "check_id": "profile.program_scope",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "public_evidence.available",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "public_evidence.contract_version",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.acceptance_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.binding_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.contract_metadata",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.digest_recomputed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.hcs_receipt",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.pipeline_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.scope",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.sealed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "software.pipeline_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "standards.baseline_reference",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "standards.capability_reference",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "standards.executor_reference",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "standards.reference_summary",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "standards.references_resolved",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "STANDARDS_RESOLUTION_NOT_INDEPENDENTLY_VERIFIED"
+              },
+              {
+                "check_id": "standards.requester_reference",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "standards.schema_references",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.sequence_number",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.topic_id",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ],
+                "outcome": "fail",
+                "reason_code": "FACT_MISMATCH"
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.transaction_id",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance.digest",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.sequence_number",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.topic_id",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.transaction_id",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.hedera_network",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.job_id",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.pipeline_hash",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.program",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.sequence_number",
+                "observation_ids": ["execution.hedera", "execution.public"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.topic_id",
+                "observation_ids": ["execution.hedera", "execution.public"],
+                "outcome": "fail",
+                "reason_code": "FACT_MISMATCH"
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.transaction_id",
+                "observation_ids": ["execution.hedera", "execution.public"],
+                "outcome": "pass",
+                "reason_code": null
+              }
+            ],
+            "intent": {
+              "expected": [],
+              "subject": {
+                "hedera_network": "testnet",
+                "id": "11111111-1111-4111-8111-111111111111",
+                "kind": "execution"
+              }
+            },
+            "observations": [
+              {
+                "facts": [
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.999"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.999"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  }
+                ],
+                "id": "execution.hedera",
+                "resolver_id": "hedera.execution-mirror.v1",
+                "source": "hedera_mirror",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              },
+              {
+                "facts": [
+                  {
+                    "key": "hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ],
+                "id": "execution.provided",
+                "source": "provided_evidence",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              },
+              {
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ],
+                "id": "execution.provided.claims",
+                "source": "provided_evidence",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              },
+              {
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ],
+                "id": "execution.public",
+                "source": "public_record",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              }
+            ],
+            "schema_version": "va.verification-core.v1"
+          },
+          "core_sha3_512": "2d15f7b5c9261a6f82112fa267d282825752df9f1d167efad15c546a87b74283a42ee9275083ff7ab01012bc490ebc9eb5cc28a69df023a918874c3e01a5288a",
+          "kind": "execution_triangulation",
+          "report_sha3_512": "3660d897823d2ec5e40ec47d402307bf260525bf31f410a539e594d4ed8a7bb45c47dbf433d9a8fa073bf001ca8a82c6da8bb27ad679df9e5d8f33ac2e71d1f9",
+          "schema_version": "va.portable-verification-report.v1"
+        },
+        "execution_triangulation.mirror_unavailable_source_mismatch": {
+          "context": {
+            "public_execution": {
+              "hedera_resolution": "unavailable",
+              "mirror_reason_code": "MIRROR_TRANSACTION_UNAVAILABLE",
+              "mirror_status": "unavailable",
+              "public_record_acquisition": "resolved",
+              "reason_code": "EXECUTION_SOURCE_OR_COMPARISON_CONFLICT",
+              "status": "conflict"
+            },
+            "source_core_sha3_512": "c53c99796abf15de2ed20343b047e6a770a443c674e5d2f30fb749c944039f19debf718d7e199d5fcbec06deaec1f8cf27cc18f352f8603d1763db960d7fe9d8",
+            "triangulation": {
+              "consistency": "conflict",
+              "plan_relationships": [
+                {
+                  "comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "left_key": "execution.job_id",
+                      "right_key": "execution.job_id"
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "left_key": "execution.hedera_network",
+                      "right_key": "execution.hedera_network"
+                    },
+                    {
+                      "key": "execution.program",
+                      "left_key": "execution.program",
+                      "right_key": "execution.program"
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "left_key": "execution.pipeline_hash",
+                      "right_key": "execution.pipeline_hash"
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "left_key": "acceptance.digest",
+                      "right_key": "acceptance.digest"
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.public"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.public_record.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.public_record.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "left_observation_id": "execution.public",
+                  "right_observation_id": "execution.hedera"
+                },
+                {
+                  "comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "left_key": "acceptance_anchor.transaction_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.transaction_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "left_key": "acceptance_anchor.topic_id",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.topic_id"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "left_key": "acceptance_anchor.sequence_number",
+                      "right_key": "ledger.provided_evidence.acceptance_anchor.sequence_number"
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "left_observation_id": "execution.provided.claims",
+                  "right_observation_id": "execution.hedera"
+                }
+              ],
+              "relationships": [
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "execution.job_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.hedera_network",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.program",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "execution.pipeline_hash",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance.digest",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "pass",
+                      "reason_code": null
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "pass",
+                      "reason_code": null
+                    }
+                  ],
+                  "id": "provided_public_record",
+                  "status": "consistent"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                    }
+                  ],
+                  "id": "public_record_hedera",
+                  "status": "incomplete"
+                },
+                {
+                  "fact_comparisons": [
+                    {
+                      "key": "acceptance_anchor.transaction_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.topic_id",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                    },
+                    {
+                      "key": "acceptance_anchor.sequence_number",
+                      "outcome": "indeterminate",
+                      "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+                    }
+                  ],
+                  "id": "provided_hedera",
+                  "status": "incomplete"
+                }
+              ],
+              "targets": [
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.public_record.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "public_record",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                },
+                {
+                  "network": "testnet",
+                  "observation_fact_prefix": "ledger.provided_evidence.acceptance_anchor",
+                  "role": "acceptance_anchor",
+                  "sequence_number": 3,
+                  "source": "provided_evidence",
+                  "topic_id": "0.0.22",
+                  "transaction_id": "0.0.11@1792033594.000000001"
+                }
+              ]
+            },
+            "verification_scope": {
+              "expected_program": "other",
+              "profile": "execution-v1",
+              "requested_result_id": null
+            }
+          },
+          "core": {
+            "findings": [
+              {
+                "check_id": "acceptance.binding_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "acceptance.contract_metadata",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "acceptance.digest_recomputed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "acceptance.hcs_confirmation",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "acceptance.precedes_execution",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "AUTHORITATIVE_EXECUTION_TIME_UNAVAILABLE"
+              },
+              {
+                "check_id": "acceptance.state_confirmed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "binding.contract_metadata",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "binding.digest_recomputed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "BINDING_RECOMPUTATION_UNAVAILABLE"
+              },
+              {
+                "check_id": "execution.dataset_commitment",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "execution.identity",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "execution.network_scope",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "input.bounds",
+                "observation_ids": [],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "intent.program",
+                "observation_ids": ["execution.provided"],
+                "outcome": "fail",
+                "reason_code": "PROGRAM_MISMATCH"
+              },
+              {
+                "check_id": "intent.subject",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "parameters.commitment_matches",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "PARAMETER_COMPARISON_UNAVAILABLE"
+              },
+              {
+                "check_id": "profile.program_scope",
+                "observation_ids": ["execution.provided"],
+                "outcome": "fail",
+                "reason_code": "EXECUTION_PROFILE_PROGRAM_MISMATCH"
+              },
+              {
+                "check_id": "profile.standards_scope",
+                "observation_ids": [],
+                "outcome": "skipped",
+                "reason_code": "STANDARDS_PROFILE_NOT_SELECTED"
+              },
+              {
+                "check_id": "public_evidence.available",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "public_evidence.contract_version",
+                "observation_ids": ["execution.provided"],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.acceptance_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.binding_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.contract_metadata",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.digest_recomputed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.hcs_receipt",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.pipeline_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.scope",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "result_evidence.sealed",
+                "observation_ids": ["execution.provided"],
+                "outcome": "skipped",
+                "reason_code": null
+              },
+              {
+                "check_id": "software.pipeline_link",
+                "observation_ids": ["execution.provided"],
+                "outcome": "indeterminate",
+                "reason_code": "REQUIRED_EVIDENCE_MISSING"
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.sequence_number",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ],
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.topic_id",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ],
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+              },
+              {
+                "check_id": "triangulation.provided_hedera.acceptance_anchor.transaction_id",
+                "observation_ids": [
+                  "execution.hedera",
+                  "execution.provided.claims"
+                ],
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance.digest",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.sequence_number",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.topic_id",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.acceptance_anchor.transaction_id",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.hedera_network",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.job_id",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.pipeline_hash",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.provided_public_record.execution.program",
+                "observation_ids": [
+                  "execution.provided.claims",
+                  "execution.public"
+                ],
+                "outcome": "pass",
+                "reason_code": null
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.sequence_number",
+                "observation_ids": ["execution.hedera", "execution.public"],
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.topic_id",
+                "observation_ids": ["execution.hedera", "execution.public"],
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_MESSAGE_UNAVAILABLE"
+              },
+              {
+                "check_id": "triangulation.public_record_hedera.acceptance_anchor.transaction_id",
+                "observation_ids": ["execution.hedera", "execution.public"],
+                "outcome": "indeterminate",
+                "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE"
+              }
+            ],
+            "intent": {
+              "expected": [],
+              "subject": {
+                "hedera_network": "testnet",
+                "id": "11111111-1111-4111-8111-111111111111",
+                "kind": "execution"
+              }
+            },
+            "observations": [
+              {
+                "facts": [
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.sequence_number",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.topic_id",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "ledger.provided_evidence.acceptance_anchor.transaction_id",
+                    "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.sequence_number",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.topic_id",
+                    "reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "ledger.public_record.acceptance_anchor.transaction_id",
+                    "reason_code": "MIRROR_TRANSACTION_UNAVAILABLE",
+                    "state": "unavailable"
+                  }
+                ],
+                "id": "execution.hedera",
+                "resolver_id": "hedera.execution-mirror.v1",
+                "source": "hedera_mirror",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              },
+              {
+                "facts": [
+                  {
+                    "key": "hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ],
+                "id": "execution.provided",
+                "source": "provided_evidence",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              },
+              {
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ],
+                "id": "execution.provided.claims",
+                "source": "provided_evidence",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              },
+              {
+                "facts": [
+                  {
+                    "key": "acceptance.digest",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "acceptance_anchor.sequence_number",
+                    "state": "available",
+                    "value": "3"
+                  },
+                  {
+                    "key": "acceptance_anchor.topic_id",
+                    "state": "available",
+                    "value": "0.0.22"
+                  },
+                  {
+                    "key": "acceptance_anchor.transaction_id",
+                    "state": "available",
+                    "value": "0.0.11@1792033594.000000001"
+                  },
+                  {
+                    "key": "binding.digest",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.fingerprint_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "dataset.manifest_sha3_512",
+                    "reason_code": "EXECUTION_COMMITMENT_UNAVAILABLE",
+                    "state": "unavailable"
+                  },
+                  {
+                    "key": "execution.hedera_network",
+                    "state": "available",
+                    "value": "testnet"
+                  },
+                  {
+                    "key": "execution.job_id",
+                    "state": "available",
+                    "value": "11111111-1111-4111-8111-111111111111"
+                  },
+                  {
+                    "key": "execution.pipeline_hash",
+                    "state": "available",
+                    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  },
+                  {
+                    "key": "execution.program",
+                    "state": "available",
+                    "value": "sage"
+                  }
+                ],
+                "id": "execution.public",
+                "source": "public_record",
+                "subject": {
+                  "hedera_network": "testnet",
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "kind": "execution"
+                }
+              }
+            ],
+            "schema_version": "va.verification-core.v1"
+          },
+          "core_sha3_512": "6368103f6dc6bdbd00bbd4313d56e770b219b5187930835bf9b5e1c87c1c71d9e45293ba4966a0c079b15bb8a12613b493a6c08174be7c134b5eedc938cfa4b5",
+          "kind": "execution_triangulation",
+          "report_sha3_512": "0460ebbd6d7a22424235cec463e22366e70d95f66f3471dccec11afc2d3bf9f0943a17e855cbe350f54a7c30d9de960e2dba7061322f3beae4f2fcf7c14325af",
+          "schema_version": "va.portable-verification-report.v1"
         }
       }
     }

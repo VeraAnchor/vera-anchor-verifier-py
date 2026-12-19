@@ -118,8 +118,29 @@ envelope, not the receipt. The verifier:
   envelope, or none, is `unsupported_envelope` and leaves the result `incomplete`, never
   `conflict`;
 - binds the topic, sequence number and consensus timestamp of Core's record and message evidence
-  to Hedera Mirror. The transaction id is reported by Core; Mirror is asked for that transaction and
-  only confirms that it exists and succeeded, so the id is not independently tied to the message.
+  to Hedera Mirror. The transaction id is reported by Core. Mirror is asked for that transaction;
+  it must exist and have succeeded, and when Mirror's transaction record carries a consensus
+  timestamp, it must equal the consensus timestamp of Mirror's topic message (a mismatch is a
+  `triangulation.ingest_payload_anchor.ledger_metadata` failure).
+
+The binding of the transaction id is recorded in `payload_anchor.transaction_binding`:
+
+- `mirror_bound`: Mirror's own transaction record and topic message have the same consensus
+  timestamp. Hedera assigns each transaction a unique consensus timestamp, so Mirror's records tie
+  the id to the message. This relies on Mirror, as all Mirror corroboration does; it is not a
+  consensus-signature or state proof.
+- `core_reported`: Core reported an id but Mirror's records do not tie it to the message (for
+  example the transaction record has no consensus timestamp). The id is Core's claim only.
+- `none`: Core reported no transaction id.
+
+Only a `mirror_bound` id is used to check a held receipt's transaction reference.
+
+`proof_date` must be the exact requested date. The verifier accepts only `YYYY-MM-DD`,
+`YYYY-MM-DDT00:00:00Z` or `YYYY-MM-DDT00:00:00.000Z` for that date. Any other time, offset or
+format is invalid, and a UTC midnight on another date is a locator mismatch; the nearest midnight
+is never accepted. Core stores `proof_date` as a SQL `DATE`, which its database driver turns into
+local midnight. On a Core server whose time zone is not UTC the response can therefore carry a
+shifted timestamp, which the verifier rejects rather than reinterprets.
 
 A contradiction in any of these is a `triangulation.ingest_payload_anchor.*` failure and makes the
 aggregate `conflict`. A committed receipt that Core cannot serve or that does not parse is a source
@@ -137,6 +158,12 @@ Ledger corroboration records its basis in the report (`payload_anchor.ledger_bas
   decryption fails, the result is `incomplete`, never a pass.
 - `core_attested`: Core's decrypted envelope is used. This is recorded as attested by Core, not as
   independent corroboration.
+
+A relying party that must not accept Core's attested decryption can require
+`required_assurance=("local_ledger_decryption",)` in its policy (requirement
+`assurance.local_ledger_decryption`, off by default). A result whose ledger basis is
+`core_attested` is then denied with `POLICY_LEDGER_BASIS_CORE_ATTESTED`; a result without a payload
+anchor leaves the requirement unresolved.
 
 A receipt the caller holds can be passed as `held_receipt`. It is bound to the chain only if it is
 identical (after canonicalization) to the committed receipt. Otherwise it is checked for

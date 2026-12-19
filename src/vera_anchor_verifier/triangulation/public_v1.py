@@ -41,6 +41,7 @@ from .compare_v1 import (
     TriangulationV1Input,
     compare_evidence_triangulation_v1,
 )
+from .resolution_contradiction_v1 import public_resolution_contradiction_v1
 
 _PROOF_DATASET = "publication.proof.fingerprint"
 _PROOF_INGEST_FINGERPRINT = "publication.proof.ingest_fingerprint"
@@ -401,16 +402,23 @@ async def _execute(
         findings=(*compared.report.findings, plaintext_binding, *conflicts),
         observations=compared.report.observations,
     )
-    consistency: EvidenceConsistency = "conflict" if conflicts else compared.consistency
+    resolution = PublicTriangulationResolutionV1(
+        public_record=public_evidence.public_record.status,
+        publication_disclosure=public_evidence.disclosure.status,
+        hedera_mirror="not_requested" if mirror is None else mirror.status,
+    )
+    # An invalid public record, disclosure or Mirror response contradicts the evidence,
+    # like a conflict.
+    consistency: EvidenceConsistency = (
+        "conflict"
+        if conflicts or public_resolution_contradiction_v1(resolution)
+        else compared.consistency
+    )
     return PublicTriangulationV1Result(
         consistency=consistency,
         relationships=compared.relationships,
         report=report,
-        resolution=PublicTriangulationResolutionV1(
-            public_record=public_evidence.public_record.status,
-            publication_disclosure=public_evidence.disclosure.status,
-            hedera_mirror="not_requested" if mirror is None else mirror.status,
-        ),
+        resolution=resolution,
     )
 
 

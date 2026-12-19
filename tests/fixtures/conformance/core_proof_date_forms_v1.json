@@ -1,0 +1,21 @@
+{
+  "schema_version": "va.conformance.core-proof-date-forms.v1",
+  "description": "Forms of a Core anchor request proof_date (a PostgreSQL DATE) in a GET response, for a request with proof_date 2026-12-18. Core returns the database row as JSON; node-postgres parses DATE as local midnight unless its DATE parser is overridden, so a server whose time zone is not UTC renders another instant, and east of UTC another day. Only forms that state the requested date exactly are accepted; a shifted instant is never rounded to the nearest midnight.",
+  "requested": "2026-12-18",
+  "cases": [
+    { "id": "plain_date", "proof_date": "2026-12-18", "result": "resolved" },
+    { "id": "utc_midnight_ms", "proof_date": "2026-12-18T00:00:00.000Z", "result": "resolved", "note": "node-postgres on a UTC server" },
+    { "id": "utc_midnight", "proof_date": "2026-12-18T00:00:00Z", "result": "resolved" },
+    { "id": "west_of_utc", "proof_date": "2026-12-18T05:00:00.000Z", "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID", "note": "node-postgres with TZ America/New_York" },
+    { "id": "east_of_utc", "proof_date": "2026-12-17T23:00:00.000Z", "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID", "note": "node-postgres with TZ Europe/Berlin: the previous day" },
+    { "id": "far_east_of_utc", "proof_date": "2026-12-17T11:00:00.000Z", "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID", "note": "node-postgres with TZ Pacific/Auckland" },
+    { "id": "offset_midnight", "proof_date": "2026-12-18T00:00:00+01:00", "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID" },
+    { "id": "zero_offset_midnight", "proof_date": "2026-12-18T00:00:00.000+00:00", "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID" },
+    { "id": "space_separated", "proof_date": "2026-12-18 00:00:00", "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID" },
+    { "id": "microseconds", "proof_date": "2026-12-18T00:00:00.000000Z", "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID" },
+    { "id": "next_day_midnight", "proof_date": "2026-12-19T00:00:00.000Z", "result": "CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH" },
+    { "id": "previous_day", "proof_date": "2026-12-17", "result": "CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH" },
+    { "id": "number", "proof_date": 20261218, "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID" },
+    { "id": "missing", "proof_date": null, "result": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID" }
+  ]
+}

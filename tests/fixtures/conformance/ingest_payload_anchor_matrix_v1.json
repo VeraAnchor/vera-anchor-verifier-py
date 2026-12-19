@@ -8,6 +8,7 @@
     "core_payload": "chain (default) | null | version_1 | unknown_field (payload.extra = 1) | anchor_hash_altered (payload.anchor_hash = '7' x 128)",
     "core_tx": "overrides on Core's tx evidence",
     "mirror": "ok (default) | unavailable (HTTP 404) | other_bytes",
+    "mirror_tx": "ok (default) | other_consensus (Mirror's transaction record has another consensus timestamp) | no_consensus (Mirror's transaction record omits consensus_timestamp)",
     "ledger_message": "published message: chain (default) or a local_decrypt.json case id",
     "ledger_decrypt": "absent, or {message: ledger | other (local_decrypt.json anchor_hash_case_0), key: chain | wrong (32 bytes of 0x5a)}",
     "crypto": "available (default) | unavailable",
@@ -44,6 +45,7 @@
         },
         "payload_anchor": {
           "ledger_basis": "core_attested",
+          "transaction_binding": "mirror_bound",
           "ledger_decrypt": "not_requested",
           "envelope": "ok",
           "committed_receipt": "resolved",
@@ -76,6 +78,7 @@
         },
         "payload_anchor": {
           "ledger_basis": "local_decrypt",
+          "transaction_binding": "mirror_bound",
           "ledger_decrypt": "decrypted",
           "envelope": "ok",
           "committed_receipt": "resolved",
@@ -870,6 +873,67 @@
         },
         "payload_anchor": {
           "ledger_basis": "core_attested",
+          "transaction_binding": "core_reported",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "mirror_transaction_other_consensus",
+      "note": "Mirror's transaction record for Core's transaction id has another consensus timestamp than the topic message: the id is not this message's",
+      "setup": {
+        "mirror_tx": "other_consensus"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "fail",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "transaction_binding": "core_reported",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "mirror_transaction_without_consensus",
+      "note": "Mirror's transaction record omits its consensus timestamp: the chain passes, the transaction id stays Core-reported",
+      "setup": {
+        "mirror_tx": "no_consensus"
+      },
+      "expect": {
+        "consistency": "consistent",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "pass",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "pass"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "transaction_binding": "core_reported",
           "ledger_decrypt": "not_requested",
           "envelope": "ok",
           "committed_receipt": "resolved",

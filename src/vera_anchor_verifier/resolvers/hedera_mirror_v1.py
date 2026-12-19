@@ -100,6 +100,14 @@ class _MirrorReadFailure(Exception):
         self.code = code
 
 
+class _MirrorContradiction(Exception):
+    """Well-formed Mirror data that contradicts the requested evidence scope."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(
         self,
@@ -279,14 +287,12 @@ def _initial_transaction_id(value: object) -> str | None:
 
 def _topic_row(value: object, topic: str, sequence: int | None = None) -> _TopicRow:
     row = _object(value)
+    row_topic = row.get("topic_id")
 
-    if row.get("topic_id") != topic:
-        raise _MirrorReadFailure("MIRROR_MESSAGE_SCOPE_INVALID")
+    if not isinstance(row_topic, str) or _TOPIC_RE.fullmatch(row_topic) is None:
+        raise _MirrorReadFailure("MIRROR_RESPONSE_INVALID")
 
     sequence_number = _positive_integer(row.get("sequence_number"))
-
-    if sequence is not None and sequence_number != sequence:
-        raise _MirrorReadFailure("MIRROR_MESSAGE_SCOPE_INVALID")
 
     consensus_timestamp = _required_string(row.get("consensus_timestamp"), 64)
 
@@ -307,31 +313,29 @@ def _topic_row(value: object, topic: str, sequence: int | None = None) -> _Topic
         raise _MirrorReadFailure("MIRROR_RESPONSE_INVALID")
 
     chunk_info = row.get("chunk_info")
+    chunk_group: str | None = None
+    chunk_number: int | None = None
+    chunk_total: int | None = None
 
-    if chunk_info is None:
-        return _TopicRow(
-            topic_id=topic,
-            sequence_number=sequence_number,
-            consensus_timestamp=consensus_timestamp,
-            bytes=decoded,
-            chunk_group=None,
-            chunk_number=None,
-            chunk_total=None,
+    if chunk_info is not None:
+        chunk = _object(chunk_info)
+        chunk_number = _positive_integer(chunk.get("number"))
+        chunk_total = _positive_integer(chunk.get("total"))
+        chunk_group = _initial_transaction_id(
+            (
+                chunk.get("initial_transaction_id")
+                if chunk.get("initial_transaction_id") is not None
+                else chunk.get("initialTransactionId")
+            ),
         )
 
-    chunk = _object(chunk_info)
-    chunk_number = _positive_integer(chunk.get("number"))
-    chunk_total = _positive_integer(chunk.get("total"))
-    chunk_group = _initial_transaction_id(
-        (
-            chunk.get("initial_transaction_id")
-            if chunk.get("initial_transaction_id") is not None
-            else chunk.get("initialTransactionId")
-        ),
-    )
+        if chunk_group is None or chunk_total > _MAX_CHUNKS or chunk_number > chunk_total:
+            raise _MirrorReadFailure("MIRROR_RESPONSE_INVALID")
 
-    if chunk_group is None or chunk_total > _MAX_CHUNKS or chunk_number > chunk_total:
-        raise _MirrorReadFailure("MIRROR_RESPONSE_INVALID")
+    # Scope is compared only once the row is otherwise well formed: a malformed row is
+    # unavailable, a well-formed row for another topic or sequence contradicts the locator.
+    if row_topic != topic or (sequence is not None and sequence_number != sequence):
+        raise _MirrorContradiction("MIRROR_MESSAGE_SCOPE_MISMATCH")
 
     return _TopicRow(
         topic_id=topic,
@@ -799,6 +803,8 @@ async def resolve_hedera_message_v1(
 
     except _MirrorReadFailure as exc:
         return _output("unavailable", exc.code)
+    except _MirrorContradiction as exc:
+        return _output("conflict", exc.code)
     except TypeError:
         return _output("invalid", "MIRROR_REFERENCE_INVALID")
 

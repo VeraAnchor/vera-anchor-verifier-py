@@ -22,6 +22,7 @@ _KEYS: Final = frozenset(
         "payload_commitment",
         "envelope",
         "ledger_basis",
+        "transaction_binding",
         "ledger_decrypt",
         "held_receipt",
         "claim_boundary",
@@ -97,14 +98,43 @@ def has_ingest_payload_anchor_findings_v1(check_ids: Iterable[str]) -> bool:
     return any(check_id in ids for check_id in check_ids)
 
 
+def _get(value: object, key: str) -> object:
+    if isinstance(value, Mapping):
+        return value.get(key)
+    return getattr(value, key, None)
+
+
+def _mirror_fact(observations: Iterable[object], key: str) -> object:
+    """An available fact of the report's Hedera Mirror observation, or None."""
+    mirror = [
+        entry
+        for entry in observations
+        if _get(entry, "id") == "ingest.hedera_mirror" and _get(entry, "source") == "hedera_mirror"
+    ]
+    if len(mirror) != 1:
+        return None
+    facts_value = _get(mirror[0], "facts")
+    facts = [
+        fact
+        for fact in (facts_value if isinstance(facts_value, (list, tuple)) else ())
+        if _get(fact, "key") == key
+    ]
+    if len(facts) != 1 or _get(facts[0], "state") != "available":
+        return None
+    return _get(facts[0], "value")
+
+
 def check_ingest_payload_anchor_context_v1(
     summary: object,
     findings: Iterable[tuple[str, str]],
+    observations: Iterable[object],
 ) -> tuple[dict[str, object], bool]:
-    """Validate a summary (JSON form) against its findings (check_id, outcome) pairs.
+    """Validate a summary (JSON form) against its findings (check_id, outcome) pairs
+    and the report's observations (dataclasses or JSON rows).
 
     Returns the portable context and whether the chain is complete.
     """
+    observation_rows = list(observations)
     row = _exact(summary, _KEYS)
     pairs = list(findings)
 
@@ -123,6 +153,7 @@ def check_ingest_payload_anchor_context_v1(
     commitment = _one_of(row["payload_commitment"], ("computed", "not_computable", "unavailable"))
     envelope = _one_of(row["envelope"], ("ok", "unsupported_envelope"))
     basis = _one_of(row["ledger_basis"], ("local_decrypt", "core_attested", "none"))
+    binding = _one_of(row["transaction_binding"], ("mirror_bound", "core_reported", "none"))
     decrypt = _one_of(row["ledger_decrypt"], _DECRYPT)
     held = _one_of(row["held_receipt"], _HELD_OUTCOME)
 
@@ -156,6 +187,17 @@ def check_ingest_payload_anchor_context_v1(
         raise _fail()
     if envelope == "unsupported_envelope" and outcome(C.envelope) != "indeterminate":
         raise _fail()
+
+    # Mirror binds the transaction id only with a passing ledger check and Mirror's own
+    # transaction record at the topic message's consensus timestamp.
+    if binding == "mirror_bound":
+        transaction = _mirror_fact(observation_rows, "hedera.transaction_consensus_timestamp_exact")
+        if (
+            outcome(C.ledger_metadata) != "pass"
+            or not isinstance(transaction, str)
+            or transaction != _mirror_fact(observation_rows, "hedera.consensus_timestamp_exact")
+        ):
+            raise _fail()
 
     if outcome(C.held_receipt) != _HELD_OUTCOME[held]:
         raise _fail()
@@ -199,6 +241,7 @@ def check_ingest_payload_anchor_context_v1(
             "payload_commitment": commitment,
             "envelope": envelope,
             "ledger_basis": basis,
+            "transaction_binding": binding,
             "ledger_decrypt": decrypt,
             "held_receipt": held,
             "claim_boundary": boundary,

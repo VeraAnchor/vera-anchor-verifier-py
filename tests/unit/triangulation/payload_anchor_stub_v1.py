@@ -75,6 +75,7 @@ def neutral_payload_anchor_v1() -> IngestPayloadAnchorV1Result:
             payload_commitment="computed",
             envelope="ok",
             ledger_basis="core_attested",
+            transaction_binding="none",
             ledger_decrypt="not_requested",
             held_receipt="not_supplied",
             claim_boundary=IngestPayloadAnchorClaimBoundaryV1(

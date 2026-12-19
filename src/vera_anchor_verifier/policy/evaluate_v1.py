@@ -147,16 +147,28 @@ def _checked_string_list(value: object, name: str, maximum: int) -> tuple[str, .
     return tuple(result)
 
 
+_ASSURANCE: tuple[VerificationPolicyAssuranceV1, ...] = (
+    "mirror_corroboration",
+    "local_ledger_decryption",
+)
+
+
 def _checked_assurance(value: object) -> tuple[VerificationPolicyAssuranceV1, ...]:
     if value == ():
         return ()
-    if not isinstance(value, (tuple, list)) or len(value) > 1:
+    if not isinstance(value, (tuple, list)) or len(value) > len(_ASSURANCE):
         raise TypeError("Invalid required assurance")
     if not value:
         return ()
-    if value[0] != "mirror_corroboration":
-        raise TypeError("Unsupported assurance dimension")
-    return ("mirror_corroboration",)
+    result: list[VerificationPolicyAssuranceV1] = []
+    for item in value:
+        if item not in _ASSURANCE:
+            raise TypeError("Unsupported assurance dimension")
+        result.append(cast(VerificationPolicyAssuranceV1, item))
+    result.sort()
+    if any(item == result[index - 1] for index, item in enumerate(result) if index):
+        raise TypeError("Duplicate required assurance")
+    return tuple(result)
 
 
 def _checked_execution_scope(value: object) -> VerificationPolicyExecutionScopeV1:
@@ -311,6 +323,21 @@ def _assurance(
 ) -> VerificationPolicyRequirementV1:
     context = _context(report)
     kind = report.get("kind")
+    if requirement == "local_ledger_decryption":
+        # Only the authorized Ingest payload-anchor chain records a ledger plaintext basis.
+        anchor = (
+            context.get("payload_anchor") if kind == "authorized_ingest_triangulation" else None
+        )
+        key = f"assurance.{requirement}"
+        if isinstance(anchor, Mapping):
+            if (
+                anchor.get("ledger_basis") == "local_decrypt"
+                and anchor.get("ledger_decrypt") == "decrypted"
+            ):
+                return _outcome(key, "pass", None)
+            if anchor.get("ledger_basis") == "core_attested":
+                return _outcome(key, "fail", "POLICY_LEDGER_BASIS_CORE_ATTESTED")
+        return _outcome(key, "unresolved", "POLICY_ASSURANCE_NOT_ESTABLISHED")
     established = False
 
     if requirement == "mirror_corroboration":
@@ -429,9 +456,12 @@ def _public_evidence(
         )
         relationships = _relationships(tri) if tri is not None else ()
         # With a comparison present, the public status is derived from Mirror and the
-        # comparison; earlier releases set it to conflict for a source failure too.
-        contradiction = public.get("status") == "invalid" or (
-            public.get("status") == "conflict"
+        # comparison; earlier releases set it to conflict for a source failure too. A
+        # malformed Mirror response (status invalid) leaves the evidence unestablished;
+        # only a Mirror conflict or a conflict aggregate contradicts it. Without a
+        # comparison, an invalid or conflicting public record acquisition contradicts.
+        contradiction = (
+            public.get("status") in ("invalid", "conflict")
             if tri is None
             else public.get("mirror_status") == "conflict" or aggregate == "conflict"
         )

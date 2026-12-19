@@ -8,11 +8,17 @@ from typing import Literal, cast
 
 from ..contracts import EvidenceConsistency, VerificationOutcome, VerificationReport
 from ..crypto.sha3 import sha3_512_hex
+from ..triangulation.resolution_contradiction_v1 import (
+    authorized_resolution_contradiction_v1,
+    execution_mirror_contradiction_v1,
+    public_resolution_contradiction_v1,
+)
 from .core_v1 import (
     _json_stringify,
     canonicalize_verification_core_v1,
     compute_verification_core_digest_v1,
 )
+from .dataset_reconstruction_context_v1 import check_portable_dataset_reconstruction_context_v1
 from .ingest_payload_anchor_context_v1 import (
     check_ingest_payload_anchor_context_v1,
     has_ingest_payload_anchor_findings_v1,
@@ -1100,7 +1106,6 @@ def _public_context(value: Json, core: Row) -> tuple[Row, tuple[str, str]]:
         _PUBLIC_RELATIONSHIPS,
     )
     state = _consistency(row["consistency"], relationships, core)
-    aggregate = (state, _current_triangulation_aggregate(core, relationships, False, state))
 
     resolution = _shape(
         row["resolution"],
@@ -1125,6 +1130,12 @@ def _public_context(value: Json, core: Row) -> tuple[Row, tuple[str, str]]:
         resolution["hedera_mirror"],
         "Hedera Mirror status",
         _PUBLIC_MIRROR_STATUSES,
+    )
+    aggregate = (
+        state,
+        _current_triangulation_aggregate(
+            core, relationships, public_resolution_contradiction_v1(resolution), state
+        ),
     )
 
     return row, aggregate
@@ -1157,6 +1168,7 @@ def _authorized_context(
                 (cast(str, entry.get("check_id")), cast(str, entry.get("outcome")))
                 for entry in finding_rows
             ),
+            cast(list[Json], core["observations"]),
         )
         if anchored_report
         else None
@@ -1248,6 +1260,9 @@ def _authorized_context(
         )
         and (anchored is None or anchored[1])
     )
+    # An invalid Core or Mirror resolution is a contradiction since 0.4.0; the label
+    # the earlier rule gave it stays accepted, read as conflict.
+    invalid_resolution = authorized_resolution_contradiction_v1(resolution, profile_status)
     # Contradiction outranks a source failure, which outranks unavailable evidence.
     accepted: set[str]
     if relationship_conflict or resolution_conflict or _contradiction_finding(core):
@@ -1266,12 +1281,18 @@ def _authorized_context(
         # while a required source check is present and not established.
         accepted = {"consistent", "incomplete"} if _source_not_established(core) else {"consistent"}
 
+    if invalid_resolution:
+        accepted.add("conflict")
+
     if state not in accepted:
         raise TypeError(f"Inconsistent authorized {label} aggregate")
 
     current = (
         "conflict"
-        if relationship_conflict or resolution_conflict or _contradiction_finding(core)
+        if relationship_conflict
+        or resolution_conflict
+        or invalid_resolution
+        or _contradiction_finding(core)
         else "source_failed"
         if _source_failure_finding(core)
         else "incomplete"
@@ -1360,15 +1381,18 @@ def _execution_triangulation_context(
             str,
             public["mirror_status"],
         )
-        resolved_status = (
-            "conflict"
-            if (
-                state == "conflict"
-                or mirror == "conflict"
-            )
-            else mirror
+        # Since 0.4.0 an invalid Mirror response forces the conflict aggregate but the
+        # status stays invalid; earlier releases recorded conflict when the comparison conflicted.
+        accepted_status = (
+            {"conflict"}
+            if mirror == "conflict"
+            else {mirror}
+            if triangulation["consistency"] != "conflict"
+            else {"invalid", "conflict"}
+            if mirror == "invalid"
+            else {"conflict"}
         )
-        if public["status"] != resolved_status:
+        if public["status"] not in accepted_status:
             raise TypeError(
                 "Inconsistent resolved execution status"
             )
@@ -1378,13 +1402,39 @@ def _execution_triangulation_context(
             raise TypeError("Inconsistent source failure aggregate")
         return row, (
             state,
-            _current_triangulation_aggregate(core, relationships, mirror_conflict, state),
+            _current_triangulation_aggregate(
+                core, relationships, execution_mirror_contradiction_v1(mirror), state
+            ),
         )
 
     return row, None
 
 
+#: Kinds whose Dataset reports may carry the optional reconstruction-context block.
+_RECONSTRUCTION_KINDS = ("verification", "public_triangulation", "authorized_dataset_triangulation")
+
+
 def _context(
+    kind: str,
+    raw: Json,
+    core: Row,
+) -> tuple[Row, tuple[str, str] | None]:
+    full = _object(raw, "portable report context")
+    # The optional block is checked on its own; the profile context is checked without it.
+    value: Json = raw
+    if "reconstruction_context" in full:
+        if kind not in _RECONSTRUCTION_KINDS or _subject(core).get("kind") != "dataset":
+            raise TypeError("Reconstruction context is recorded only for Dataset reports")
+        try:
+            check_portable_dataset_reconstruction_context_v1(full["reconstruction_context"])
+        except TypeError:
+            raise TypeError("Invalid reconstruction context") from None
+        value = {key: item for key, item in full.items() if key != "reconstruction_context"}
+    _, aggregate = _profile_context(kind, value, core)
+    return full, aggregate
+
+
+def _profile_context(
     kind: str,
     value: Json,
     core: Row,
