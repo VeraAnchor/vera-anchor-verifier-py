@@ -488,7 +488,7 @@ def test_saved_report_cannot_grant_allow() -> None:
     assert decision.reason_codes == ("POLICY_REPORT_NOT_AUTHENTICATED",)
 
 
-def test_unrequired_verifier_conflict_denies() -> None:
+def test_unrequired_source_failure_denies_without_conflict_code() -> None:
     source = dataset_report()
     conflicted = replace(
         source,
@@ -514,7 +514,42 @@ def test_unrequired_verifier_conflict_denies() -> None:
     )
 
     assert decision.decision == "deny"
-    assert "POLICY_VERIFICATION_CONFLICT" in decision.reason_codes
+    assert "POLICY_SOURCE_VERIFICATION_FAILED" in decision.reason_codes
+    assert "POLICY_VERIFICATION_CONFLICT" not in decision.reason_codes
+
+
+def test_failed_triangulation_finding_is_conflict_and_both_kinds_give_both_codes() -> None:
+    source = dataset_report()
+    contradiction = VerificationFinding(
+        check_id="triangulation.carried",
+        outcome="fail",
+        reason_code="MISMATCH",
+        observation_ids=("dataset.source",),
+    )
+    source_failure = VerificationFinding(
+        check_id="dataset.receipt_binding",
+        outcome="fail",
+        reason_code="MISMATCH",
+        observation_ids=("dataset.source",),
+    )
+
+    def decide(*extra: VerificationFinding):
+        portable = create_portable_verification_report_v1(
+            PortableVerificationReportV1Input(
+                kind="verification",
+                result=replace(source, findings=(*source.findings, *extra)),
+            )
+        )
+        return assess_portable_verification_policy_v1(portable, dataset_policy())
+
+    only = decide(contradiction)
+    assert only.decision == "deny"
+    assert "POLICY_VERIFICATION_CONFLICT" in only.reason_codes
+    assert "POLICY_SOURCE_VERIFICATION_FAILED" not in only.reason_codes
+    both = decide(contradiction, source_failure)
+    assert {"POLICY_VERIFICATION_CONFLICT", "POLICY_SOURCE_VERIFICATION_FAILED"} <= set(
+        both.reason_codes
+    )
 
 
 def test_subject_and_report_kind_substitution_fail_closed() -> None:
@@ -854,6 +889,44 @@ def test_independent_standards_policy_boundary(
         ).decision
         == "review"
     )
+
+
+def test_failed_reference_summary_is_source_failure_not_conflict(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base = independent_standards_report()
+    failed = VerificationFinding(
+        check_id="standards.reference_summary",
+        outcome="fail",
+        reason_code="MISMATCH",
+        observation_ids=(),
+    )
+    report = replace(
+        base,
+        findings=(
+            *(f for f in base.findings if f.check_id != failed.check_id),
+            failed,
+        ),
+    )
+
+    async def fake_standards(config, input, decode_options=None):
+        del config, input, decode_options
+        return report
+
+    monkeypatch.setattr(module, "verify_execution_with_independent_standards_v1", fake_standards)
+    workflow = run(
+        verify_execution_standards_with_policy_v1(
+            Hcs1MirrorV1Config(),
+            execution_input(),
+            None,
+            execution_policy(
+                "independent_standards", required_assurance=("mirror_corroboration",)
+            ),
+        )
+    )
+    assert workflow.policy.decision == "deny"
+    assert "POLICY_SOURCE_VERIFICATION_FAILED" in workflow.policy.reason_codes
+    assert "POLICY_VERIFICATION_CONFLICT" not in workflow.policy.reason_codes
 
 
 def test_authorized_ingest_requires_private_and_mirror_evidence(

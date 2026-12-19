@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import cast
 
@@ -254,6 +255,11 @@ def test_resolved_execution_composes_exact_scope_and_evidence(
     assert result.comparison is comparison
 
 
+@dataclass(frozen=True)
+class _Comparison:
+    consistency: str
+
+
 @pytest.mark.parametrize(
     (
         "mirror_status",
@@ -270,12 +276,20 @@ def test_resolved_execution_composes_exact_scope_and_evidence(
             "conflict",
             "MIRROR_MESSAGE_SCOPE_MISMATCH",
         ),
+        # A Mirror conflict outranks a source failure.
+        (
+            "conflict",
+            "MIRROR_MESSAGE_SCOPE_MISMATCH",
+            "source_failed",
+            "conflict",
+            "MIRROR_MESSAGE_SCOPE_MISMATCH",
+        ),
         (
             "resolved",
             None,
             "conflict",
             "conflict",
-            "EXECUTION_SOURCE_OR_COMPARISON_CONFLICT",
+            "EXECUTION_COMPARISON_CONFLICT",
         ),
         (
             "unavailable",
@@ -283,6 +297,14 @@ def test_resolved_execution_composes_exact_scope_and_evidence(
             "incomplete",
             "unavailable",
             "MIRROR_MESSAGE_UNAVAILABLE",
+        ),
+        # A failed local execution check is not a public conflict.
+        (
+            "resolved",
+            None,
+            "source_failed",
+            "resolved",
+            "EXECUTION_SOURCE_VERIFICATION_FAILED",
         ),
     ],
 )
@@ -332,9 +354,7 @@ def test_final_status_preserves_mirror_and_comparison_semantics(
     monkeypatch.setattr(
         module,
         "compare_evidence_triangulation_v1",
-        lambda value: SimpleNamespace(
-            consistency=comparison_consistency,
-        ),
+        lambda value: _Comparison(consistency=comparison_consistency),
     )
 
     result = asyncio.run(
@@ -344,3 +364,7 @@ def test_final_status_preserves_mirror_and_comparison_semantics(
     assert result.status == expected_status
     assert result.reason_code == expected_reason
     assert result.hedera_resolution == mirror_status
+    if mirror_status == "conflict":
+        assert result.comparison.consistency == "conflict"
+    else:
+        assert result.comparison.consistency == comparison_consistency

@@ -4,6 +4,106 @@ All notable changes to the Vera Anchor Verifier SDK for Python are documented he
 
 The project follows semantic versioning while the public API remains pre-1.0.
 
+## [Unreleased]
+
+### Breaking (0.4.0)
+
+Reason codes no longer say `CONFLICT` for a source failure. A code that names a
+conflict now always means a contradiction between independent observations. A
+failure that was `deny` before is still `deny`.
+
+Old code → new code:
+
+- Execution `reason_code` `EXECUTION_SOURCE_OR_COMPARISON_CONFLICT` →
+  `EXECUTION_COMPARISON_CONFLICT` for a comparison conflict, or
+  `EXECUTION_SOURCE_VERIFICATION_FAILED` for a failed local execution check.
+- `POLICY_PUBLIC_EVIDENCE_CONFLICT` for a source failure →
+  `POLICY_PUBLIC_EVIDENCE_SOURCE_FAILED`.
+- `POLICY_AUTHORIZED_EVIDENCE_CONFLICT` for a source failure →
+  `POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED`.
+- Requirement `verification.conflict` with `POLICY_VERIFICATION_CONFLICT` for
+  any failed finding → requirement `verification.source` with
+  `POLICY_SOURCE_VERIFICATION_FAILED` for a failed finding that is not a
+  contradiction.
+
+Other breaking changes:
+
+- `POLICY_PUBLIC_EVIDENCE_CONFLICT`, `POLICY_AUTHORIZED_EVIDENCE_CONFLICT` and
+  `POLICY_VERIFICATION_CONFLICT` remain for contradictions. A contradiction
+  finding is a failed `triangulation.*` check, or a failed
+  `standards.reference.<n>` or `standards.references_resolved` check in an
+  `independent_standards` report. A report
+  with both kinds of failure gets both codes.
+- Public execution triangulation: a failed local execution check now gives
+  `status` equal to the Mirror status (for example `resolved`) with
+  `reason_code` `EXECUTION_SOURCE_VERIFICATION_FAILED`, and
+  `triangulation.consistency` `source_failed`. It used to give `status`
+  `conflict`.
+- Public execution triangulation: a Hedera Mirror conflict now always makes
+  `triangulation.consistency` `conflict`. Earlier releases could report
+  `incomplete`, for example for a failed Mirror transaction. The report builder
+  rejects any other aggregate alongside a Mirror conflict.
+- `EvidenceConsistency` adds `source_failed`. Code that switches exhaustively
+  over it must handle the new value.
+
+### Changed
+
+- A failed source check is no longer reported as aggregate consistency
+  `conflict`. `conflict` is now reserved for contradictions between independent
+  observations: a relationship conflict, a failed `triangulation.*` finding, a
+  Hedera Mirror conflict, or an invalid or conflicting registry event or
+  receipt. When a source check fails and nothing contradicts, the aggregate is
+  the new value `source_failed`. Precedence is `conflict` > `source_failed` >
+  `incomplete` > `consistent`. Unavailable or denied evidence stays
+  `incomplete`; it is never `consistent` and never `conflict`. Failed source
+  findings are still reported alongside a conflict. This applies to
+  `compare_evidence_triangulation_v1`, public, authorized Dataset, authorized
+  Ingest and public execution triangulation.
+- A single relationship status is never `source_failed`.
+- Policy evaluation fails `source_failed` closed, as it does `conflict`. Policy
+  reads the aggregate the current rules derive
+  (`aggregate_interpretation.current`), so a saved report with an earlier label
+  gets the same requirements and reason codes as one built today.
+
+### Added
+
+- Validation results for `public_triangulation`, `execution_triangulation`
+  and authorized Dataset and Ingest reports carry `aggregate_interpretation`:
+  `recorded` (the label in the report), `current` (the label the current rules
+  derive) and `legacy_rule_applied` (`true` only when they differ, that is, when
+  the label is valid only under an earlier release's rule). It is `None` for other kinds and for invalid reports.
+  This is validation output only. The report schema and digest are unchanged.
+
+### Fixed
+
+- `create_portable_verification_report_v1` no longer raises `Inconsistent authorized
+  Ingest aggregate` when Ingest source verification fails while every
+  relationship agrees.
+- The authorized Dataset and Ingest report builders and the validator accept
+  `incomplete` when every observation agrees but a required source check is
+  present and not established. They previously required `consistent` and
+  rejected the result.
+
+### Compatibility
+
+- Portable report schema `va.portable-verification-report.v1`, canonicalization
+  and digest computation are unchanged.
+- Portable reports saved by earlier releases still validate unchanged. Reports
+  do not record the release that produced them, so the validator keeps every
+  aggregate an earlier release could emit or accept:
+  - an authorized Dataset, public or execution report that labels a source
+    failure `conflict` stays valid, and so does the earlier execution code
+    `EXECUTION_SOURCE_OR_COMPARISON_CONFLICT`;
+  - an authorized Dataset or Ingest report labelled as releases before the
+    Dataset source-failure fix did (`consistent` or `incomplete`, ignoring
+    source findings) stays valid;
+  - an execution report labelling a Mirror conflict `incomplete` stays valid.
+
+  `aggregate_interpretation` names the earlier rule in each case.
+  `source_failed` is accepted only where the current rule derives it, and only
+  the current builder emits it. Committed fixtures from `@veraanchor/verifier`
+  0.3.1 and 0.3.2 and `vera-anchor-verifier` 0.2.1 and 0.2.2 prove this.
+
 ## [0.2.2] - 2026-12-18
 
 ### Fixed

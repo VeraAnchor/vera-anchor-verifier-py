@@ -32,7 +32,7 @@ type TriangulationRelationshipId = Literal[
     "provided_authorized",
     "authorized_hedera",
 ]
-type RelationshipConsistency = EvidenceConsistency | Literal["not_applicable"]
+type RelationshipConsistency = Literal["consistent", "conflict", "incomplete", "not_applicable"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,6 +262,16 @@ def _compare_facts(
     return ("pass", None) if matches else ("fail", "FACT_MISMATCH")
 
 
+def is_contradiction_finding_v1(finding: VerificationFinding) -> bool:
+    """Failed triangulation findings record contradictions between independent observations."""
+    return finding.outcome == "fail" and finding.check_id.startswith("triangulation.")
+
+
+def is_source_failure_finding_v1(finding: VerificationFinding) -> bool:
+    """Any other failed finding is a local source-verification failure."""
+    return finding.outcome == "fail" and not finding.check_id.startswith("triangulation.")
+
+
 def _aggregate(
     results: tuple[TriangulationFactResultV1, ...],
 ) -> RelationshipConsistency:
@@ -450,10 +460,14 @@ def compare_evidence_triangulation_v1(
         for check_id in required_checks
     )
 
-    if any(finding.outcome == "fail" for finding in source_report.findings) or any(
+    # A failed source check is reported as source_failed, never promoted to a
+    # conflict; conflict is reserved for contradictions between observations.
+    if any(is_contradiction_finding_v1(finding) for finding in source_report.findings) or any(
         result.status == "conflict" for result in results
     ):
         consistency: EvidenceConsistency = "conflict"
+    elif any(is_source_failure_finding_v1(finding) for finding in source_report.findings):
+        consistency = "source_failed"
     elif (
         any(outcome != "pass" for outcome in required_results)
         or not results

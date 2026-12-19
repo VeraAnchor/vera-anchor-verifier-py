@@ -522,6 +522,12 @@ def _mode(
 
 
 def _jsonable(value: object) -> object:
+    if isinstance(value, PortableVerificationReportValidationV1):
+        data = asdict(value)
+        # Matches the JavaScript CLI, which omits the field when it does not apply.
+        if data["aggregate_interpretation"] is None:
+            del data["aggregate_interpretation"]
+        return _jsonable(data)
     if is_dataclass(value) and not isinstance(value, type):
         return _jsonable(asdict(cast(Any, value)))
     if isinstance(value, Mapping):

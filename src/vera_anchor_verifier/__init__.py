@@ -137,6 +137,7 @@ from .profiles.source_v1_helpers import (
 from .reports import (
     PORTABLE_VERIFICATION_REPORT_SCHEMA_VERSION,
     VERIFICATION_CORE_SCHEMA_VERSION,
+    PortableAggregateInterpretationV1,
     PortableVerificationReportComparisonV1,
     PortableVerificationReportKindV1,
     PortableVerificationReportV1,
@@ -499,6 +500,7 @@ __all__ = [
     "compute_portable_verification_report_digest_v1",
     "create_portable_verification_report_v1",
     "PortableVerificationReportComparisonV1",
+    "PortableAggregateInterpretationV1",
     "PortableVerificationReportValidationV1",
     "compare_portable_verification_reports_v1",
     "validate_portable_verification_report_v1",

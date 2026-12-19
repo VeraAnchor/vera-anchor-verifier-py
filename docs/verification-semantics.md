@@ -22,6 +22,16 @@ Cross-source relationship states are:
 - `conflict` — at least one required comparison demonstrates a contradiction;
 - `incomplete` — the relationship cannot be fully established because required observations are missing, indeterminate or unsupported.
 
+The aggregate consistency of a triangulation result uses the same values plus one more:
+
+- `source_failed` — a local source check failed (for example a source mismatch or a bundle, receipt-binding, subject or expected-commitment check) while no independent observation contradicts another.
+
+`conflict` is reserved for contradictions between independent observations: a relationship conflict, a failed `triangulation.*` finding, a Hedera Mirror conflict, or an invalid or conflicting registry event or receipt. A failed source check never becomes `conflict` by itself. Precedence is `conflict` > `source_failed` > `incomplete` > `consistent`, so source findings are still reported alongside a conflict, and unavailable or denied evidence is `incomplete`, never `consistent` and never `conflict`. A single relationship is never `source_failed`.
+
+In public execution triangulation a Hedera Mirror conflict always makes the aggregate `conflict`, even when the local execution check also failed. The result's `reason_code` is then the Mirror reason code; `EXECUTION_COMPARISON_CONFLICT` marks a comparison conflict, and `EXECUTION_SOURCE_VERIFICATION_FAILED` marks a failed local execution check with no contradiction (its `status` is the Mirror status, for example `resolved`).
+
+A source verifier error (for example unreadable or non-canonical source material) is raised to the caller; no aggregate is produced.
+
 Consistency is not factual truth. It means the compared evidence sources agree on the supported facts that were actually checked.
 
 ## Policy decisions
@@ -31,6 +41,8 @@ Policy decisions are separate from verification findings:
 - `allow` — all requirements selected by the relying party are satisfied under the policy.
 - `deny` — a required condition is contradicted or the policy otherwise requires denial.
 - `review` — the evidence is unresolved under a policy that delegates unresolved cases for review.
+
+A source failure and a contradiction both fail closed, with distinct reason codes. A code that names a conflict (`POLICY_PUBLIC_EVIDENCE_CONFLICT`, `POLICY_AUTHORIZED_EVIDENCE_CONFLICT`, `POLICY_VERIFICATION_CONFLICT`) always means a contradiction. A source failure gives `POLICY_PUBLIC_EVIDENCE_SOURCE_FAILED`, `POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED` or `POLICY_SOURCE_VERIFICATION_FAILED` (requirement `verification.source`). A failed finding counts as a contradiction when its check is `triangulation.*`, or `standards.reference.<n>` or `standards.references_resolved` in an `independent_standards` report; the locally recomputed `standards.reference_summary` is a source failure.
 
 Verification intent and policy must be controlled by the relying party. An untrusted receipt, bundle, execution record or standards projection cannot define its own sufficient acceptance threshold.
 
@@ -166,6 +178,16 @@ It does not:
 - authenticate the report's origin;
 - establish that the report remains current;
 - independently authorize `allow`.
+
+Portable reports do not record the release that produced them. Validation therefore accepts every aggregate that an earlier release could emit or accept: reports saved before `source_failed` existed label an authorized Dataset or public source failure as `conflict`, or (for authorized Dataset and Ingest reports from earlier releases that ignored source findings in the aggregate) `consistent` or `incomplete`, and they remain valid. `source_failed` is accepted only where the current rule derives it.
+
+Validation discloses which rule applied without changing the report or its validity. For a valid `public_triangulation`, `execution_triangulation` or authorized Dataset or Ingest report, the validation result carries `aggregate_interpretation`:
+
+- `recorded`: the aggregate the report records;
+- `current`: the aggregate the current rules derive from the same report;
+- `legacy_rule_applied`: `true` only when the two differ, that is, when the recorded label is valid only under an earlier release's rule.
+
+For example, a saved authorized Dataset report that labels a source failure `conflict` validates with `recorded: "conflict"`, `current: "source_failed"`, `legacy_rule_applied: true`. `current` differs from `recorded` only in the stricter direction (a contradiction is `conflict`, a source failure is `source_failed`, and `consistent` with a required source check present but not established is `incomplete`), so an earlier label never makes a report look more complete. Policy evaluation uses `current`. The field is `None` for other report kinds and for invalid reports. The field is not part of the report schema or its digest.
 
 Accordingly, a saved report cannot elevate itself into an SDK-authenticated `allow` decision.
 

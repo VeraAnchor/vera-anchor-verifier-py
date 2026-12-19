@@ -152,11 +152,28 @@ type PortableVerificationReportDifferenceV1 = Literal[
 
 
 @dataclass(frozen=True, slots=True)
+class PortableAggregateInterpretationV1:
+    """How a valid triangulation report's recorded aggregate relates to the current rules.
+
+    ``legacy_rule_applied`` is true when the recorded label is accepted only under an
+    earlier release's rule (for example ``conflict`` for a source failure that the
+    current rules derive as ``source_failed``). Validation output only; not part of
+    the report or its digest.
+    """
+
+    recorded: str
+    current: str
+    legacy_rule_applied: bool
+
+
+@dataclass(frozen=True, slots=True)
 class PortableVerificationReportValidationV1:
     status: Literal["valid", "invalid"]
     reason_code: PortableVerificationReportValidationReasonV1 | None
     authenticity: Literal["not_checked"] = "not_checked"
     evidence_recomputation: Literal["not_performed"] = "not_performed"
+    # Present only for a valid report whose kind records an aggregate consistency.
+    aggregate_interpretation: PortableAggregateInterpretationV1 | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,6 +190,7 @@ class _Checked:
     core: Row
     context: Row
     serialized: str
+    aggregate: tuple[str, str] | None = None
 
 
 class _DigestError(Exception):
@@ -728,18 +746,84 @@ def _relationships(
     return entries
 
 
+# A failed triangulation.* finding records a contradiction between independent
+# observations; any other failed finding is a local source-check failure.
+def _failed_check_ids(core: Row) -> list[str]:
+    return [
+        cast(str, _object(value, "finding").get("check_id"))
+        for value in _array(core["findings"], "findings", 512)
+        if _object(value, "finding").get("outcome") == "fail"
+    ]
+
+
+def _contradiction_finding(core: Row) -> bool:
+    return any(check_id.startswith("triangulation.") for check_id in _failed_check_ids(core))
+
+
+def _source_failure_finding(core: Row) -> bool:
+    return any(not check_id.startswith("triangulation.") for check_id in _failed_check_ids(core))
+
+
+def _source_not_established(core: Row) -> bool:
+    """A required source check is present but explicitly not established (not pass, not fail)."""
+    kind = _subject(core).get("kind")
+    outcomes = {
+        _object(value, "finding").get("check_id"): _object(value, "finding").get("outcome")
+        for value in _array(core["findings"], "findings", 512)
+    }
+    return any(
+        outcomes.get(check_id) not in (None, "pass", "fail")
+        for check_id in (f"{kind}.source_binding", f"{kind}.bundle_consistency", "intent.subject")
+    )
+
+
+def _current_triangulation_aggregate(
+    core: Row, relationships: list[Json], contradiction: bool, recorded: str
+) -> str:
+    """The aggregate the current rules give a public or execution report.
+
+    It differs from the recorded label only in the stricter direction: a
+    contradiction is conflict, a source failure is source_failed, and consistent
+    with a required source check present but not established is incomplete.
+    """
+    statuses = [_object(row, "relationship").get("status") for row in relationships]
+    if contradiction or "conflict" in statuses or _contradiction_finding(core):
+        return "conflict"
+    if _source_failure_finding(core):
+        return "source_failed"
+    if recorded == "consistent" and _source_not_established(core):
+        return "incomplete"
+    return recorded
+
+
 def _consistency(
     value: Json,
     relationships: list[Json],
+    core: Row,
 ) -> EvidenceConsistency:
+    """source_failed (added in 0.4.0) is accepted only where the current rule derives it.
+
+    conflict keeps its earlier acceptance, so reports saved by earlier releases,
+    which labelled a source failure as conflict, stay valid.
+    """
     state = cast(
         EvidenceConsistency,
         _one_of(
             value,
             "triangulation consistency",
-            {"consistent", "conflict", "incomplete"},
+            {"consistent", "conflict", "source_failed", "incomplete"},
         ),
     )
+
+    if state == "source_failed" and (
+        any(
+            _object(relationship, "relationship").get("status") == "conflict"
+            for relationship in relationships
+        )
+        or _contradiction_finding(core)
+        or not _source_failure_finding(core)
+    ):
+        raise TypeError("Inconsistent source failure aggregate")
 
     if state == "consistent" and (
         not relationships
@@ -995,7 +1079,7 @@ def _execution_targets(
             raise TypeError("Invalid target observation prefix")
 
         
-def _public_context(value: Json, core: Row) -> Row:
+def _public_context(value: Json, core: Row) -> tuple[Row, tuple[str, str]]:
     row = _shape(
         value,
         "public triangulation context",
@@ -1011,7 +1095,8 @@ def _public_context(value: Json, core: Row) -> Row:
         core,
         _PUBLIC_RELATIONSHIPS,
     )
-    _consistency(row["consistency"], relationships)
+    state = _consistency(row["consistency"], relationships, core)
+    aggregate = (state, _current_triangulation_aggregate(core, relationships, False, state))
 
     resolution = _shape(
         row["resolution"],
@@ -1038,7 +1123,7 @@ def _public_context(value: Json, core: Row) -> Row:
         _PUBLIC_MIRROR_STATUSES,
     )
 
-    return row
+    return row, aggregate
 
 
 def _authorized_context(
@@ -1046,7 +1131,7 @@ def _authorized_context(
     core: Row,
     *,
     profile: Literal["dataset", "ingest"],
-) -> Row:
+) -> tuple[Row, tuple[str, str]]:
     label = "Dataset" if profile == "dataset" else "Ingest"
     row = _shape(
         value,
@@ -1066,7 +1151,7 @@ def _authorized_context(
         core,
         _AUTHORIZED_RELATIONSHIPS,
     )
-    state = _consistency(row["consistency"], relationships)
+    state = _consistency(row["consistency"], relationships, core)
 
     ids = {
         cast(str, _object(relationship, "relationship")["id"])
@@ -1130,10 +1215,6 @@ def _authorized_context(
         mirror_status == "conflict"
         or profile_status in ("invalid", "conflict")
     )
-    finding_failure = profile == "dataset" and any(
-        _object(value, "finding").get("outcome") == "fail"
-        for value in _array(core["findings"], "findings", 512)
-    )
     complete = (
         core_status == "resolved"
         and mirror_status == "resolved"
@@ -1143,24 +1224,43 @@ def _authorized_context(
             for relationship in relationships
         )
     )
-    expected_state: EvidenceConsistency = (
-        "conflict"
-        if relationship_conflict or resolution_conflict or finding_failure
-        else "consistent"
-        if complete
-        else "incomplete"
-    )
+    # Contradiction outranks a source failure, which outranks unavailable evidence.
+    accepted: set[str]
+    if relationship_conflict or resolution_conflict or _contradiction_finding(core):
+        accepted = {"conflict"}
+    elif _source_failure_finding(core):
+        # Releases before 0.4.0 ignored source findings here (complete ? consistent :
+        # incomplete), and Dataset 0.2.2 labelled the source failure conflict. Reports
+        # built from such results stay valid; only the current builder emits source_failed.
+        accepted = {"source_failed", "consistent" if complete else "incomplete"}
+        if profile == "dataset":
+            accepted.add("conflict")
+    elif not complete:
+        accepted = {"incomplete"}
+    else:
+        # consistent keeps its earlier acceptance; incomplete is also accepted
+        # while a required source check is present and not established.
+        accepted = {"consistent", "incomplete"} if _source_not_established(core) else {"consistent"}
 
-    if state != expected_state:
+    if state not in accepted:
         raise TypeError(f"Inconsistent authorized {label} aggregate")
 
-    return row
+    current = (
+        "conflict"
+        if relationship_conflict or resolution_conflict or _contradiction_finding(core)
+        else "source_failed"
+        if _source_failure_finding(core)
+        else "incomplete"
+        if not complete or _source_not_established(core)
+        else "consistent"
+    )
+    return row, (state, current)
 
 
 def _execution_triangulation_context(
     value: Json,
     core: Row,
-) -> Row:
+) -> tuple[Row, tuple[str, str] | None]:
     if _subject(core).get("kind") != "execution":
         raise TypeError(
             "Invalid execution triangulation subject"
@@ -1222,6 +1322,7 @@ def _execution_triangulation_context(
         state = _consistency(
             triangulation["consistency"],
             relationships,
+            core,
         )
         _execution_targets(
             triangulation["targets"],
@@ -1247,15 +1348,23 @@ def _execution_triangulation_context(
             raise TypeError(
                 "Inconsistent resolved execution status"
             )
+        # A Mirror conflict is a contradiction; it can never be reported as a source failure.
+        mirror_conflict = mirror == "conflict"
+        if state == "source_failed" and mirror_conflict:
+            raise TypeError("Inconsistent source failure aggregate")
+        return row, (
+            state,
+            _current_triangulation_aggregate(core, relationships, mirror_conflict, state),
+        )
 
-    return row
+    return row, None
 
 
 def _context(
     kind: str,
     value: Json,
     core: Row,
-) -> Row:
+) -> tuple[Row, tuple[str, str] | None]:
     if kind == "verification":
         row = _shape(
             value,
@@ -1266,7 +1375,7 @@ def _context(
             raise TypeError(
                 "Execution requires scoped report"
             )
-        return row
+        return row, None
 
     if kind == "execution":
         row = _shape(
@@ -1278,7 +1387,7 @@ def _context(
             row["verification_scope"],
             core,
         )
-        return row
+        return row, None
 
     if kind == "independent_standards":
         row = _shape(
@@ -1297,7 +1406,7 @@ def _context(
             row["independent_standards"],
             core,
         )
-        return row
+        return row, None
 
     if kind == "public_triangulation":
         return _public_context(
@@ -1392,7 +1501,7 @@ def _checked(value: object) -> _Checked:
     if computed_core != core_hash:
         raise _DigestError("PORTABLE_CORE_DIGEST_MISMATCH")
 
-    context = _context(kind, clone["context"], core)
+    context, aggregate = _context(kind, clone["context"], core)
     base: Row = {
         key: item
         for key, item in clone.items()
@@ -1417,6 +1526,7 @@ def _checked(value: object) -> _Checked:
         core=core,
         context=context,
         serialized=serialized,
+        aggregate=aggregate,
     )
 
 
@@ -1425,7 +1535,7 @@ def validate_portable_verification_report_v1(
 ) -> PortableVerificationReportValidationV1:
     """Validate saved-report structure and digest integrity only."""
     try:
-        _checked(value)
+        checked = _checked(value)
     except _DigestError as exc:
         return PortableVerificationReportValidationV1(
             status="invalid",
@@ -1437,9 +1547,19 @@ def validate_portable_verification_report_v1(
             reason_code="PORTABLE_REPORT_INVALID",
         )
 
+    interpretation = (
+        None
+        if checked.aggregate is None
+        else PortableAggregateInterpretationV1(
+            recorded=checked.aggregate[0],
+            current=checked.aggregate[1],
+            legacy_rule_applied=checked.aggregate[0] != checked.aggregate[1],
+        )
+    )
     return PortableVerificationReportValidationV1(
         status="valid",
         reason_code=None,
+        aggregate_interpretation=interpretation,
     )
 
 

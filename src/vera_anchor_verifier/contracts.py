@@ -11,7 +11,12 @@ type VerificationOutcome = Literal[
     "unsupported",
     "skipped",
 ]
-type EvidenceConsistency = Literal["consistent", "conflict", "incomplete"]
+# Aggregate evidence consistency; not an overall verification or policy verdict.
+# "conflict" is reserved for contradictions between independent observations
+# (relationships, registry/receipt profile, Hedera Mirror). "source_failed" means
+# a local source check failed while no such contradiction exists. A single
+# relationship is never "source_failed".
+type EvidenceConsistency = Literal["consistent", "conflict", "source_failed", "incomplete"]
 
 type VerificationSubjectKind = Literal[
     "artifact",
