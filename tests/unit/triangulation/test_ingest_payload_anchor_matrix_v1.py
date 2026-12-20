@@ -56,7 +56,7 @@ from vera_anchor_verifier.triangulation.ingest_payload_anchor_v1 import (
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "conformance"
 VECTORS = FIXTURES / "ingest-payload-anchor-v1"
 MATRIX_PATH = FIXTURES / "ingest_payload_anchor_matrix_v1.json"
-MATRIX_SHA256 = "627a9518927c896ae6619b66c0be11c26cbc17c3c68ec5b82aaf223ee770fc12"
+MATRIX_SHA256 = "819edebc87bc9e99ec1866291115afc78af70bbf9b7e8273f3329c3767cc1dbb"
 
 # The JSON Ingest source the chain's committed receipt was built from.
 BUNDLE: dict[str, object] = {
@@ -288,20 +288,19 @@ def scenario(
             parts.netloc == "mirror.example.test"
             and parts.path == f"/api/v1/transactions/{tx_path}"
         ):
+            transaction: dict[str, Any] = {
+                "transaction_id": tx_path,
+                "result": "SUCCESS",
+                "consensus_timestamp": "1766059200.000000009"
+                if setup.get("mirror_tx") == "other_consensus"
+                else constants["consensus_timestamp"],
+            }
+            if setup.get("mirror_tx") == "no_consensus":
+                del transaction["consensus_timestamp"]
             return HederaMirrorFetchResponseV1(
                 status=200,
                 headers={"content-type": "application/json"},
-                body=_encoded(
-                    {
-                        "transactions": [
-                            {
-                                "transaction_id": tx_path,
-                                "result": "SUCCESS",
-                                "consensus_timestamp": constants["consensus_timestamp"],
-                            }
-                        ]
-                    }
-                ),
+                body=_encoded({"transactions": [transaction]}),
             )
         raise AssertionError(f"Unexpected endpoint {url}")
 

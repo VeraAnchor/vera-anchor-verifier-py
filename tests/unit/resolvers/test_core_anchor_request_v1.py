@@ -1,6 +1,7 @@
 import asyncio
 import json
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
@@ -142,3 +143,24 @@ def test_requires_a_lowercase_uuid_and_date() -> None:
                 ),
             )
         )
+
+
+PROOF_DATE_FORMS = json.loads(
+    (
+        Path(__file__).parents[2] / "fixtures" / "conformance" / "core_proof_date_forms_v1.json"
+    ).read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize("entry", PROOF_DATE_FORMS["cases"], ids=lambda entry: entry["id"])
+def test_proof_date_forms(entry: dict[str, object]) -> None:
+    assert REQUEST.proof_date == PROOF_DATE_FORMS["requested"]
+    result, _, _ = resolve(body={"ok": True, "result": {**ROW, "proof_date": entry["proof_date"]}})
+    if entry["result"] == "resolved":
+        assert result.status == "resolved"
+        # The request's date is recorded, never Core's rendering of it.
+        assert result.anchor_request is not None
+        assert result.anchor_request.proof_date == PROOF_DATE_FORMS["requested"]
+    else:
+        assert (result.status, result.reason_code) == ("invalid", entry["result"])
+        assert result.anchor_request is None

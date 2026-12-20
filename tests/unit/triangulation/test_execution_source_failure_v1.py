@@ -15,7 +15,10 @@ from vera_anchor_verifier.policy.contract_v1 import (
     VerificationPolicyExecutionScopeV1,
     VerificationPolicyV1,
 )
-from vera_anchor_verifier.policy.evaluate_v1 import triangulate_execution_with_policy_v1
+from vera_anchor_verifier.policy.evaluate_v1 import (
+    assess_portable_verification_policy_v1,
+    triangulate_execution_with_policy_v1,
+)
 from vera_anchor_verifier.profiles.execution.recomputation_v1 import (
     compute_execution_domain_separated_sha3_512,
 )
@@ -413,3 +416,201 @@ def test_failed_local_execution_check_is_source_failed_and_still_denies() -> Non
         for requirement in workflow.policy.requirements
     )
     assert not [code for code in workflow.policy.reason_codes if "CONFLICT" in code]
+
+
+RESPONSE_CELLS = [
+    cell
+    for cell in MATRIX["mirror_response_cells"]
+    if cell["kind"] == "execution_triangulation"
+]
+CONFLICT_CODES = ("POLICY_PUBLIC_EVIDENCE_CONFLICT", "POLICY_VERIFICATION_CONFLICT")
+
+
+def _scope_policy(report: PortableVerificationReportV1) -> VerificationPolicyV1:
+    scope = cast(Mapping[str, Any], report.context["verification_scope"])
+    return VerificationPolicyV1(
+        schema_version=VERIFICATION_POLICY_SCHEMA_VERSION,
+        subject=cast(Any, report.core["intent"]["subject"]),
+        report_kind="execution_triangulation",
+        required_checks=("intent.subject",),
+        execution_scope=VerificationPolicyExecutionScopeV1(
+            profile=scope["profile"],
+            expected_program=scope["expected_program"],
+            requested_result_id=scope["requested_result_id"],
+        ),
+    )
+
+
+def _response_config(response: str) -> PublicExecutionTriangulationV1Config:
+    """The baseline Mirror and Explorer responses with only the named Mirror response mutated."""
+    base = _config({"mirror": "resolved", "comparison": "agrees"})
+    assert base.mirror is not None and base.mirror.fetch_impl is not None
+    baseline = base.mirror.fetch_impl
+
+    async def mirror(
+        url: str,
+        headers: Mapping[str, str],
+        timeout_ms: int,
+        max_response_bytes: int,
+    ) -> HederaMirrorFetchResponseV1:
+        path = urlsplit(url).path
+        if "/topics/" in path:
+            if response == "unparseable":
+                return HederaMirrorFetchResponseV1(status=200, headers={}, body=b"not json")
+            if response == "empty":
+                return HederaMirrorFetchResponseV1(status=200, headers={}, body=b"{}")
+            if response == "http_error":
+                return HederaMirrorFetchResponseV1(status=500, headers={}, body=b"error")
+            if response in ("schema_invalid", "scope_mismatch"):
+                return HederaMirrorFetchResponseV1(
+                    status=200,
+                    headers={},
+                    body=_encoded(
+                        {
+                            "topic_id": "0.0.999" if response == "scope_mismatch" else "0.0.22",
+                            "sequence_number": 3,
+                            "consensus_timestamp": "1792033600.123456789",
+                            "message": "%%%%" if response == "schema_invalid" else "YWJj",
+                        }
+                    ),
+                )
+        if "/transactions/" in path and response == "transaction_failed":
+            return HederaMirrorFetchResponseV1(
+                status=200,
+                headers={},
+                body=_encoded(
+                    {
+                        "transactions": [
+                            {
+                                "transaction_id": TX,
+                                "result": "INVALID_SIGNATURE",
+                                "consensus_timestamp": "1792033600.123456789",
+                            }
+                        ]
+                    }
+                ),
+            )
+        return await baseline(url, headers, timeout_ms, max_response_bytes)
+
+    return dataclasses.replace(base, mirror=dataclasses.replace(base.mirror, fetch_impl=mirror))
+
+
+def _run_response(response: str, source: str) -> PublicExecutionTriangulationV1Result:
+    return asyncio.run(
+        triangulate_public_execution_v1(
+            _response_config(response),
+            _input("not_failed" if source == "pass" else "mismatch"),
+        )
+    )
+
+
+def test_mirror_response_cells_cover_every_execution_response_once() -> None:
+    assert len(RESPONSE_CELLS) == 12
+    assert len({(c["response"], c["source"]) for c in RESPONSE_CELLS}) == 12
+    for cell in RESPONSE_CELLS:
+        assert (cell["consistency"] == "conflict") == cell["contradiction"]
+
+
+@pytest.mark.parametrize(
+    "cell", RESPONSE_CELLS, ids=lambda cell: f"{cell['response']} source={cell['source']}"
+)
+def test_mirror_response_contradiction_is_conflict_and_malformed_never_is(
+    cell: dict[str, Any],
+) -> None:
+    result = _run_response(cell["response"], cell["source"])
+    assert result.mirror is not None
+    assert (result.mirror.status, result.mirror.reason_code) == (
+        cell["mirror_status"],
+        cell["mirror_reason_code"],
+    )
+    assert result.comparison is not None
+    assert result.comparison.consistency == cell["consistency"]
+    # The public status keeps the Mirror status unless Mirror or the comparison conflicts.
+    assert result.status == cell["mirror_status"]
+    report = _build(result)
+    assert _failed_source_checks(report) == (
+        MATRIX["execution_source_failed_checks"] if cell["source"] == "mismatch" else []
+    )
+    validity = validate_portable_verification_report_v1(report)
+    assert validity.status == "valid"
+    assert validity.aggregate_interpretation == PortableAggregateInterpretationV1(
+        recorded=cell["consistency"], current=cell["consistency"], legacy_rule_applied=False
+    )
+    decision = assess_portable_verification_policy_v1(report, _scope_policy(report))
+    assert decision.decision != "allow"
+    assert ("POLICY_PUBLIC_EVIDENCE_CONFLICT" in decision.reason_codes) == cell["contradiction"]
+    if not cell["contradiction"]:
+        assert [code for code in decision.reason_codes if code in CONFLICT_CODES] == []
+        # The builder never accepts conflict for a malformed response.
+        with pytest.raises(TypeError, match="Inconsistent execution triangulation aggregate"):
+            _build(_with_consistency(result, "conflict"))
+    assert ("POLICY_SOURCE_VERIFICATION_FAILED" in decision.reason_codes) == (
+        cell["source"] == "mismatch"
+    )
+
+
+def test_builder_rejects_caller_stated_conflict_for_pure_source_failure() -> None:
+    result = _run(SOURCE_FAILURE)
+    assert result.comparison is not None and result.comparison.consistency == "source_failed"
+    with pytest.raises(TypeError, match="Inconsistent execution triangulation aggregate"):
+        _build(_with_consistency(result, "conflict"))
+    # Even with the status and code an earlier release recorded.
+    with pytest.raises(TypeError, match="Inconsistent execution triangulation aggregate"):
+        _build(
+            dataclasses.replace(
+                _with_consistency(result, "conflict"),
+                status="conflict",
+                reason_code="EXECUTION_SOURCE_OR_COMPARISON_CONFLICT",
+            )
+        )
+
+
+def test_builder_rejects_aggregates_the_findings_do_not_support() -> None:
+    clean = _run({"mirror": "resolved", "source": "not_failed", "comparison": "agrees"})
+    assert clean.comparison is not None and clean.comparison.consistency == "incomplete"
+    for label in ("conflict", "source_failed"):
+        with pytest.raises(TypeError):
+            _build(_with_consistency(clean, label))
+    conflict = _run(
+        {"mirror": "resolved", "source": "not_failed", "comparison": "pipeline_conflict"}
+    )
+    for label in ("incomplete", "source_failed", "consistent"):
+        with pytest.raises(TypeError):
+            _build(_with_consistency(conflict, label))
+
+
+def test_builder_cross_checks_status_and_reason_code() -> None:
+    failed = _run(SOURCE_FAILURE)
+    with pytest.raises(TypeError, match="Inconsistent execution triangulation status"):
+        _build(dataclasses.replace(failed, status="conflict"))
+    with pytest.raises(TypeError, match="Inconsistent execution triangulation status"):
+        _build(dataclasses.replace(failed, reason_code="EXECUTION_COMPARISON_CONFLICT"))
+    invalid = _run_response("schema_invalid", "pass")
+    with pytest.raises(TypeError, match="Inconsistent execution triangulation status"):
+        _build(dataclasses.replace(invalid, status="conflict"))
+
+
+def test_unresolved_status_must_equal_acquisition() -> None:
+    report = verify_execution_v1_with_intent(_input("not_failed"))
+    unresolved = PublicExecutionTriangulationV1Result(
+        status="not_found",
+        reason_code="EXPLORER_NOT_FOUND",
+        public_record_acquisition="not_found",
+        hedera_resolution="not_checked",
+        plan=None,
+        mirror=None,
+        comparison=None,
+    )
+
+    def build(result: PublicExecutionTriangulationV1Result) -> None:
+        create_portable_verification_report_v1(
+            PortableVerificationReportV1Input(
+                kind="execution_triangulation", result=result, source_report=report
+            )
+        )
+
+    build(unresolved)
+    with pytest.raises(
+        TypeError, match="Unresolved execution requires independently computed offline report"
+    ):
+        build(dataclasses.replace(unresolved, status="resolved"))

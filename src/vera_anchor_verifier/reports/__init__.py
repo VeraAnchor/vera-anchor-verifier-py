@@ -5,6 +5,13 @@ from .core_v1 import (
     canonicalize_verification_core_v1,
     compute_verification_core_digest_v1,
 )
+from .dataset_reconstruction_context_v1 import (
+    DATASET_RECONSTRUCTION_CONTEXT_VERSION,
+    DatasetReconstructionContextUseV1,
+    DatasetReconstructionContextV1,
+    PortableDatasetReconstructionContextV1,
+    compute_dataset_reconstruction_context_digest_v1,
+)
 from .portable_v1 import (
     PORTABLE_VERIFICATION_REPORT_SCHEMA_VERSION,
     PortableVerificationReportKindV1,
@@ -23,6 +30,11 @@ from .validation_v1 import (
 )
 
 __all__ = [
+    "DATASET_RECONSTRUCTION_CONTEXT_VERSION",
+    "DatasetReconstructionContextUseV1",
+    "DatasetReconstructionContextV1",
+    "PortableDatasetReconstructionContextV1",
+    "compute_dataset_reconstruction_context_digest_v1",
     "PORTABLE_VERIFICATION_REPORT_SCHEMA_VERSION",
     "VERIFICATION_CORE_SCHEMA_VERSION",
     "PortableVerificationReportComparisonV1",

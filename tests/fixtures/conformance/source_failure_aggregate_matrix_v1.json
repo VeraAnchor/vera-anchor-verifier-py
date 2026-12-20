@@ -309,5 +309,633 @@
       "reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH"
     }
   ],
-  "execution_source_failed_checks": ["intent.program", "profile.program_scope"]
+  "execution_source_failed_checks": ["intent.program", "profile.program_scope"],
+  "invalid_resolution_description": "An invalid resolution (a public record, publication disclosure or authorized Core read that cannot describe the requested evidence, or a malformed transaction reference in the evidence's Mirror locator) contradicts the evidence. A malformed Mirror response is not an invalid resolution; see mirror_response_cells. Each cell is driven through the SDK's triangulation with the named resolution invalid and every other source as in the corroborated baseline; source pass or mismatch is the local source result. The aggregate is conflict in the triangulation result, the builder, validation's current interpretation and policy, with or without a source failure; a source failure is still reported. earlier_label is the aggregate the earlier rule gave the same result: a report saved with it stays valid, is read as conflict (legacy_rule_applied) and is denied with the same evidence reason code, but the builder no longer accepts it.",
+  "invalid_resolution_axes": {
+    "public_triangulation": ["public_record", "publication_disclosure", "hedera_mirror"],
+    "authorized_dataset_triangulation": ["authorized_core", "hedera_mirror"],
+    "authorized_ingest_triangulation": ["authorized_core", "hedera_mirror"],
+    "source": ["pass", "mismatch"]
+  },
+  "invalid_resolution_cells": [
+    {
+      "kind": "public_triangulation",
+      "invalid": "public_record",
+      "source": "pass",
+      "consistency": "conflict",
+      "earlier_label": "incomplete",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "public_triangulation",
+      "invalid": "public_record",
+      "source": "mismatch",
+      "consistency": "conflict",
+      "earlier_label": "source_failed",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "public_triangulation",
+      "invalid": "publication_disclosure",
+      "source": "pass",
+      "consistency": "conflict",
+      "earlier_label": "incomplete",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "public_triangulation",
+      "invalid": "publication_disclosure",
+      "source": "mismatch",
+      "consistency": "conflict",
+      "earlier_label": "source_failed",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "public_triangulation",
+      "invalid": "hedera_mirror",
+      "source": "pass",
+      "consistency": "conflict",
+      "earlier_label": "incomplete",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "public_triangulation",
+      "invalid": "hedera_mirror",
+      "source": "mismatch",
+      "consistency": "conflict",
+      "earlier_label": "source_failed",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "invalid": "authorized_core",
+      "source": "pass",
+      "consistency": "conflict",
+      "earlier_label": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "invalid": "authorized_core",
+      "source": "mismatch",
+      "consistency": "conflict",
+      "earlier_label": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "invalid": "hedera_mirror",
+      "source": "pass",
+      "consistency": "conflict",
+      "earlier_label": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "invalid": "hedera_mirror",
+      "source": "mismatch",
+      "consistency": "conflict",
+      "earlier_label": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "invalid": "authorized_core",
+      "source": "pass",
+      "consistency": "conflict",
+      "earlier_label": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "invalid": "authorized_core",
+      "source": "mismatch",
+      "consistency": "conflict",
+      "earlier_label": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "invalid": "hedera_mirror",
+      "source": "pass",
+      "consistency": "conflict",
+      "earlier_label": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "invalid": "hedera_mirror",
+      "source": "mismatch",
+      "consistency": "conflict",
+      "earlier_label": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+    }
+  ],
+  "mirror_response_description": "Hedera Mirror responses driven through each SDK's real Mirror resolver with mocked HTTP responses, then through triangulation, the report builder, validation and policy. Well-formed Mirror data that contradicts the evidence is a contradiction: the aggregate is conflict and policy denies it with the evidence conflict code. A malformed, unparseable, empty or error response leaves the evidence unestablished: the aggregate is incomplete, or source_failed with a source failure, never conflict, and policy names no conflict code. The public, authorized Dataset and authorized Ingest kinds use the message resolver, which reports a malformed response as unavailable; the execution kind uses the execution resolver, which reports it as invalid. Only the named response is mutated; every other source is as in the corroborated baseline.",
+  "mirror_response_axes": {
+    "kind": {
+      "public_triangulation": "message resolver",
+      "authorized_dataset_triangulation": "message resolver",
+      "authorized_ingest_triangulation": "message resolver",
+      "execution_triangulation": "execution resolver"
+    },
+    "response": {
+      "unparseable": "malformed: the topic message response is HTTP 200 with a body that is not JSON",
+      "schema_invalid": "malformed: the topic message row's message is not base64",
+      "empty": "malformed: the topic message response is the empty JSON object",
+      "http_error": "error: the topic message response is HTTP 500",
+      "scope_mismatch": "contradicting: a well-formed topic message row for another topic",
+      "content_differs": "contradicting: a well-formed topic message whose bytes differ from the evidence (message resolver kinds only)",
+      "transaction_failed": "contradicting: a well-formed transaction record whose result is not SUCCESS"
+    },
+    "source": ["pass", "mismatch"]
+  },
+  "mirror_response_cells": [
+    {
+      "kind": "public_triangulation",
+      "response": "unparseable",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "unparseable",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "schema_invalid",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "schema_invalid",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "empty",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "empty",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "http_error",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_HTTP_UNAVAILABLE",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "http_error",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_HTTP_UNAVAILABLE",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "scope_mismatch",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "scope_mismatch",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "content_differs",
+      "source": "pass",
+      "mirror_status": "resolved",
+      "mirror_reason_code": null,
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "content_differs",
+      "source": "mismatch",
+      "mirror_status": "resolved",
+      "mirror_reason_code": null,
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "transaction_failed",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_FAILED",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "public_triangulation",
+      "response": "transaction_failed",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_FAILED",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "unparseable",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "unparseable",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "schema_invalid",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "schema_invalid",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "empty",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "empty",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "http_error",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_HTTP_UNAVAILABLE",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "http_error",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_HTTP_UNAVAILABLE",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "scope_mismatch",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "scope_mismatch",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "content_differs",
+      "source": "pass",
+      "mirror_status": "resolved",
+      "mirror_reason_code": null,
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "content_differs",
+      "source": "mismatch",
+      "mirror_status": "resolved",
+      "mirror_reason_code": null,
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "transaction_failed",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_FAILED",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_dataset_triangulation",
+      "response": "transaction_failed",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_FAILED",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "unparseable",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "unparseable",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "schema_invalid",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "schema_invalid",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "empty",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "empty",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "http_error",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_HTTP_UNAVAILABLE",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "http_error",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_HTTP_UNAVAILABLE",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "scope_mismatch",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "scope_mismatch",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "content_differs",
+      "source": "pass",
+      "mirror_status": "resolved",
+      "mirror_reason_code": null,
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "content_differs",
+      "source": "mismatch",
+      "mirror_status": "resolved",
+      "mirror_reason_code": null,
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "transaction_failed",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_FAILED",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "response": "transaction_failed",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_FAILED",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "unparseable",
+      "source": "pass",
+      "mirror_status": "invalid",
+      "mirror_reason_code": "MIRROR_MESSAGE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "unparseable",
+      "source": "mismatch",
+      "mirror_status": "invalid",
+      "mirror_reason_code": "MIRROR_MESSAGE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "schema_invalid",
+      "source": "pass",
+      "mirror_status": "invalid",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "schema_invalid",
+      "source": "mismatch",
+      "mirror_status": "invalid",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "empty",
+      "source": "pass",
+      "mirror_status": "invalid",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "empty",
+      "source": "mismatch",
+      "mirror_status": "invalid",
+      "mirror_reason_code": "MIRROR_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "http_error",
+      "source": "pass",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+      "consistency": "incomplete",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "http_error",
+      "source": "mismatch",
+      "mirror_status": "unavailable",
+      "mirror_reason_code": "MIRROR_MESSAGE_UNAVAILABLE",
+      "consistency": "source_failed",
+      "contradiction": false
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "scope_mismatch",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "scope_mismatch",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "transaction_failed",
+      "source": "pass",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_CONFLICT",
+      "consistency": "conflict",
+      "contradiction": true
+    },
+    {
+      "kind": "execution_triangulation",
+      "response": "transaction_failed",
+      "source": "mismatch",
+      "mirror_status": "conflict",
+      "mirror_reason_code": "MIRROR_TRANSACTION_CONFLICT",
+      "consistency": "conflict",
+      "contradiction": true
+    }
+  ]
 }

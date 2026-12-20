@@ -135,6 +135,9 @@ class IngestPayloadAnchorClaimBoundaryV1:
     hash_limits: Literal["core-default"]
 
 
+type TransactionBindingV1 = Literal["mirror_bound", "core_reported", "none"]
+
+
 @dataclass(frozen=True, slots=True)
 class IngestPayloadAnchorV1Summary:
     profile: Literal["core-payload-anchor-v1"]
@@ -143,6 +146,10 @@ class IngestPayloadAnchorV1Summary:
     payload_commitment: Literal["computed", "not_computable", "unavailable"]
     envelope: Literal["ok", "unsupported_envelope"]
     ledger_basis: LedgerBasisV1
+    #: mirror_bound: Mirror's own transaction record for Core's transaction id has the
+    #: consensus timestamp of the Mirror topic message, so Mirror ties that id to this
+    #: message. core_reported: the id is only Core's claim. none: Core reported no id.
+    transaction_binding: TransactionBindingV1
     ledger_decrypt: LedgerDecryptSummaryV1
     held_receipt: HeldReceiptStatusV1
     claim_boundary: IngestPayloadAnchorClaimBoundaryV1 | None
@@ -530,6 +537,10 @@ def evaluate_ingest_payload_anchor_v1(
         )
 
     # Ledger metadata: Core's record and Core's message evidence against Mirror.
+    message_consensus = _mirror_fact(input.mirror, "hedera.consensus_timestamp_exact")
+    transaction_consensus = _mirror_fact(
+        input.mirror, "hedera.transaction_consensus_timestamp_exact"
+    )
     if (
         row is None
         or evidence is None
@@ -549,12 +560,12 @@ def evaluate_ingest_payload_anchor_v1(
                 (row.hcs_topic_id, evidence.topic.topic_id),
                 (row.hcs_transaction_id, tx.transaction_id),
                 # Mirror is queried with Core's transaction id, so its echo of that id is not
-                # corroboration; the transaction is only checked to exist and succeed.
+                # corroboration. Mirror's own transaction record must instead carry the consensus
+                # timestamp of the topic message: Hedera gives each transaction a unique
+                # consensus timestamp.
                 (row.hcs_message_id, tx.message_id),
-                (
-                    tx.consensus_timestamp,
-                    _mirror_fact(input.mirror, "hedera.consensus_timestamp_exact"),
-                ),
+                (tx.consensus_timestamp, message_consensus),
+                (transaction_consensus, message_consensus),
             )
         )
         findings.append(
@@ -567,6 +578,16 @@ def evaluate_ingest_payload_anchor_v1(
 
     def passed(check_id: str) -> bool:
         return any(f.check_id == check_id and f.outcome == "pass" for f in findings)
+
+    transaction_binding: TransactionBindingV1 = (
+        "none"
+        if row is None or row.hcs_transaction_id is None
+        else "mirror_bound"
+        if passed(_C.ledger_metadata)
+        and transaction_consensus is not None
+        and _js_strict_equal(transaction_consensus, message_consensus)
+        else "core_reported"
+    )
 
     # Held-receipt references are compared only with chain values a passing check established.
     verified: dict[str, object] = {}
@@ -591,7 +612,11 @@ def evaluate_ingest_payload_anchor_v1(
             "leaf_id": (envelope_ok, row.leaf_id),
             "leaf_hash": (envelope_ok, row.leaf_hash),
             "hcs_topic_id": (ledger_ok, row.hcs_topic_id),
-            "hcs_transaction_id": (ledger_ok, row.hcs_transaction_id),
+            # A Core-reported transaction id is never treated as established on its own.
+            "hcs_transaction_id": (
+                transaction_binding == "mirror_bound",
+                row.hcs_transaction_id,
+            ),
             "hcs_message_id": (ledger_ok, row.hcs_message_id),
         }
         verified = {key: value for key, (ok, value) in candidates.items() if ok}
@@ -691,6 +716,7 @@ def evaluate_ingest_payload_anchor_v1(
             payload_commitment="unavailable" if commitment is None else commitment.status,
             envelope=parsed.status,
             ledger_basis=basis,
+            transaction_binding=transaction_binding,
             ledger_decrypt=ledger.status,
             held_receipt=held.status,
             claim_boundary=IngestPayloadAnchorClaimBoundaryV1(

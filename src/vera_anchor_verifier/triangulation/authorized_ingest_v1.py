@@ -54,6 +54,7 @@ from .ingest_payload_anchor_v1 import (
     IngestPayloadAnchorV1Summary,
     evaluate_ingest_payload_anchor_v1,
 )
+from .resolution_contradiction_v1 import authorized_resolution_contradiction_v1
 
 _LOCAL_OBSERVATION_ID = "ingest.local_commitments"
 _RECEIPT_OBSERVATION_ID = "ingest.receipt"
@@ -399,11 +400,12 @@ def _aggregate(
     parsed: AuthorizedIngestReceiptV1Result,
     findings: tuple[VerificationFinding, ...],
     payload_anchor_complete: bool,
+    resolution: object,
 ) -> EvidenceConsistency:
     if (
         hcs == "conflict"
         or ingest == "conflict"
-        or parsed.status in ("invalid", "conflict")
+        or authorized_resolution_contradiction_v1(resolution, parsed.status)
         or any(is_contradiction_finding_v1(entry) for entry in findings)
     ):
         return "conflict"
@@ -685,16 +687,17 @@ async def triangulate_authorized_ingest_v1(
         observations=(*compared.report.observations, *anchored.observations),
     )
 
+    resolved = AuthorizedIngestTriangulationResolutionV1(
+        authorized_core=resolution.core.status,
+        hedera_mirror=resolution.mirror_resolution,
+        ingest_receipt=parsed.status,
+    )
     return AuthorizedIngestTriangulationV1Result(
         consistency=_aggregate(
-            hcs.consistency, compared.consistency, parsed, findings, anchored.complete
+            hcs.consistency, compared.consistency, parsed, findings, anchored.complete, resolved
         ),
         relationships=(*hcs.relationships, *compared.relationships),
         report=report,
-        resolution=AuthorizedIngestTriangulationResolutionV1(
-            authorized_core=resolution.core.status,
-            hedera_mirror=resolution.mirror_resolution,
-            ingest_receipt=parsed.status,
-        ),
+        resolution=resolved,
         payload_anchor=anchored.summary,
     )

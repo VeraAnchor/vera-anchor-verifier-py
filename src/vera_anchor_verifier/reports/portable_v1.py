@@ -24,10 +24,19 @@ from ..triangulation.compare_v1 import (
 )
 from ..triangulation.execution_public_v1 import PublicExecutionTriangulationV1Result
 from ..triangulation.public_v1 import PublicTriangulationV1Result
+from ..triangulation.resolution_contradiction_v1 import (
+    authorized_resolution_contradiction_v1,
+    execution_mirror_contradiction_v1,
+    public_resolution_contradiction_v1,
+)
 from .core_v1 import (
     _json_stringify,
     canonicalize_verification_core_v1,
     compute_verification_core_digest_v1,
+)
+from .dataset_reconstruction_context_v1 import (
+    DatasetReconstructionContextUseV1,
+    portable_dataset_reconstruction_context_v1,
 )
 from .ingest_payload_anchor_context_v1 import (
     check_ingest_payload_anchor_context_v1,
@@ -129,6 +138,9 @@ class PortableVerificationReportV1Input:
     kind: PortableVerificationReportKindV1
     result: PortableVerificationResultV1
     source_report: ExecutionV1Report | None = None
+    # Dataset subject of verification, public_triangulation or
+    # authorized_dataset_triangulation only; recorded only when supplied.
+    reconstruction_context: DatasetReconstructionContextUseV1 | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -331,6 +343,50 @@ def _require_source_failure(
         raise TypeError("Inconsistent source failure aggregate")
 
 
+def _require_conflict(
+    report: VerificationReport,
+    relationships: tuple[TriangulationRelationshipResultV1, ...],
+    resolution_contradiction: bool,
+    state: str,
+    name: str,
+) -> None:
+    """A contradiction anywhere in the observations requires the conflict aggregate."""
+    contradiction = (
+        resolution_contradiction
+        or any(relationship.status == "conflict" for relationship in relationships)
+        or any(is_contradiction_finding_v1(finding) for finding in report.findings)
+    )
+    if contradiction and state != "conflict":
+        raise TypeError(f"Inconsistent {name} aggregate")
+
+
+def _execution_aggregates(
+    report: VerificationReport,
+    relationships: tuple[TriangulationRelationshipResultV1, ...],
+    mirror_status: str,
+) -> tuple[str, ...]:
+    """Aggregates the findings support for a resolved execution triangulation: a
+    contradiction (including an invalid or conflicting Mirror response) is conflict,
+    then a failed source check is source_failed. Otherwise consistent needs every
+    relationship consistent and no required source check left unestablished, and
+    incomplete is always supported."""
+    if (
+        execution_mirror_contradiction_v1(mirror_status)
+        or any(relationship.status == "conflict" for relationship in relationships)
+        or any(is_contradiction_finding_v1(finding) for finding in report.findings)
+    ):
+        return ("conflict",)
+    if any(is_source_failure_finding_v1(finding) for finding in report.findings):
+        return ("source_failed",)
+    if (
+        relationships
+        and all(relationship.status == "consistent" for relationship in relationships)
+        and not _source_not_established(report)
+    ):
+        return ("consistent", "incomplete")
+    return ("incomplete",)
+
+
 def _source_not_established(report: VerificationReport) -> bool:
     """A required source check is present but explicitly not established (not pass, not fail)."""
     kind = report.intent["subject"]["kind"]
@@ -482,15 +538,23 @@ def _public_context(
         raise TypeError("Incomplete triangulation cannot be consistent")
     if state == "source_failed":
         _require_source_failure(result.report, result.relationships)
+    relationships = _relationship_context(
+        result.report,
+        result.relationships,
+        _PUBLIC_RELATIONSHIPS,
+    )
+    _require_conflict(
+        result.report,
+        result.relationships,
+        public_resolution_contradiction_v1(result.resolution),
+        state,
+        "public triangulation",
+    )
     return (
         result.report,
         {
             "consistency": state,
-            "relationships": _relationship_context(
-                result.report,
-                result.relationships,
-                _PUBLIC_RELATIONSHIPS,
-            ),
+            "relationships": relationships,
             "resolution": _json(result.resolution),
         },
     )
@@ -536,8 +600,8 @@ def _authorized_dataset_context(
     relationship_conflict = any(
         relationship.status == "conflict" for relationship in result.relationships
     )
-    resolution_conflict = resolution.hedera_mirror == "conflict" or (
-        resolution.dataset_registry_event in ("invalid", "conflict")
+    resolution_conflict = authorized_resolution_contradiction_v1(
+        resolution, resolution.dataset_registry_event
     )
     complete = (
         resolution.authorized_core == "resolved"
@@ -602,8 +666,8 @@ def _authorized_ingest_context(
     relationship_conflict = any(
         relationship.status == "conflict" for relationship in result.relationships
     )
-    resolution_conflict = resolution.hedera_mirror == "conflict" or (
-        resolution.ingest_receipt in ("invalid", "conflict")
+    resolution_conflict = authorized_resolution_contradiction_v1(
+        resolution, resolution.ingest_receipt
     )
     # Results from releases before the payload-anchor chain carry neither the summary nor
     # its findings.
@@ -616,6 +680,7 @@ def _authorized_ingest_context(
         check_ingest_payload_anchor_context_v1(
             _json(result.payload_anchor),
             ((entry.check_id, entry.outcome) for entry in result.report.findings),
+            result.report.observations,
         )
         if has_summary
         else None
@@ -660,6 +725,7 @@ def _execution_triangulation_context(
             or result.mirror is not None
             or result.hedera_resolution != "not_checked"
             or result.public_record_acquisition == "resolved"
+            or result.status != result.public_record_acquisition
             or input.source_report is None
         ):
             raise TypeError(
@@ -705,18 +771,36 @@ def _execution_triangulation_context(
         raise TypeError("Execution Hedera target network mismatch")
 
     state = _consistency(result.comparison.consistency)
+    rels = result.comparison.relationships
     if state == "consistent" and (
-        not result.comparison.relationships
-        or any(
-            relationship.status != "consistent"
-            for relationship in result.comparison.relationships
-        )
+        not rels or any(relationship.status != "consistent" for relationship in rels)
     ):
         raise TypeError("Incomplete execution triangulation cannot be consistent")
     if state == "source_failed":
-        _require_source_failure(report, result.comparison.relationships)
-    if result.mirror.status == "conflict" and state != "conflict":
+        _require_source_failure(report, rels)
+    # The builder records only the aggregate, status and reason the current rules derive
+    # from the findings and Mirror: a caller-stated label they do not support is rejected.
+    if state not in _execution_aggregates(report, rels, result.mirror.status):
         raise TypeError("Inconsistent execution triangulation aggregate")
+    comparison_conflict = any(relationship.status == "conflict" for relationship in rels) or any(
+        is_contradiction_finding_v1(finding) for finding in report.findings
+    )
+    status = (
+        "conflict"
+        if result.mirror.status == "conflict" or comparison_conflict
+        else result.mirror.status
+    )
+    reason = (
+        result.mirror.reason_code
+        if result.mirror.status == "conflict"
+        else "EXECUTION_COMPARISON_CONFLICT"
+        if comparison_conflict
+        else "EXECUTION_SOURCE_VERIFICATION_FAILED"
+        if state == "source_failed"
+        else result.mirror.reason_code
+    )
+    if result.status != status or result.reason_code != reason:
+        raise TypeError("Inconsistent execution triangulation status")
 
     return (
         report,
@@ -790,6 +874,24 @@ def _context(
     raise TypeError("Unsupported portable report kind")
 
 
+_RECONSTRUCTION_KINDS = ("verification", "public_triangulation", "authorized_dataset_triangulation")
+
+
+def _with_reconstruction_context(
+    input: PortableVerificationReportV1Input,
+    selected: tuple[VerificationReport, JsonObject],
+) -> tuple[VerificationReport, JsonObject]:
+    """The optional Dataset reconstruction-context block, only when the caller supplies it,
+    so reports without it keep their exact bytes and digest."""
+    if input.reconstruction_context is None:
+        return selected
+    report, context = selected
+    if input.kind not in _RECONSTRUCTION_KINDS or report.intent["subject"]["kind"] != "dataset":
+        raise TypeError("Reconstruction context is recorded only for Dataset reports")
+    block = portable_dataset_reconstruction_context_v1(input.reconstruction_context)
+    return report, {**context, "reconstruction_context": _json(block)}
+
+
 def create_portable_verification_report_v1(
     input: PortableVerificationReportV1Input,
 ) -> PortableVerificationReportV1:
@@ -797,7 +899,7 @@ def create_portable_verification_report_v1(
     if not isinstance(input, PortableVerificationReportV1Input):
         raise TypeError("Portable report input is required")
 
-    source_report, context = _context(input)
+    source_report, context = _with_reconstruction_context(input, _context(input))
     core, core_digest = _checked_core(source_report)
     base = _json_object(
         {

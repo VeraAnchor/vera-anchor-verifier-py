@@ -6,11 +6,11 @@ The SDK is local-first. Offline workflows recompute commitments from caller-supp
 
 The verifier is designed for relying parties that need deterministic verification results they can evaluate under their own acceptance policy.
 
-Python v0.2.2 targets verification parity with `@veraanchor/verifier` JavaScript v0.3.0.
+Python v0.4.0 targets verification parity with `@veraanchor/verifier` JavaScript v0.4.0. The two packages share version numbers from 0.4.0 on.
 
 ## Status
 
-Python v0.2.2 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.3.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
+Python v0.4.0 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.4.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
 
 The current release remains pre-1.0. Public schemas, verification semantics, reason codes, resolver boundaries, and policy behavior should therefore be treated as versioned interfaces.
 
@@ -69,15 +69,17 @@ The package has no required runtime dependencies.
 From PyPI:
 
 ```sh
-python -m pip install vera-anchor-verifier
+python -m pip install vera-anchor-verifier==0.4.0
 ```
+
+Upgrading from 0.2.x: 0.4.0 changes aggregate labels, reason codes and the authorized Ingest input. See the [Changelog](CHANGELOG.md).
 
 Local decryption of Ingest anchor messages (authorized Ingest `ledger_decrypt`) needs the
 optional `decrypt` extra. Without it, local decryption is reported as unavailable, never as a
 pass:
 
 ```sh
-python -m pip install "vera-anchor-verifier[decrypt]"
+python -m pip install "vera-anchor-verifier[decrypt]==0.4.0"
 ```
 
 For local development:
@@ -305,9 +307,9 @@ Verification intent and policy must be supplied independently by the relying par
 
 Untrusted evidence cannot define its own sufficient acceptance threshold.
 
-The current public assurance dimension is `mirror_corroboration`.
+The assurance dimensions are `mirror_corroboration` and the opt-in `local_ledger_decryption`, which denies authorized Ingest results whose only ledger basis is Core's attested decryption.
 
-`mirror_corroboration` must not be interpreted as:
+Neither must be interpreted as:
 
 - Hedera consensus-signature authentication.
 - Account-control authentication.
@@ -629,13 +631,13 @@ Release qualification should additionally include:
 
 This package is the Python implementation of the Vera Anchor Verifier SDK.
 
-Python v0.2.2 targets the supported verification behavior of:
+Python v0.4.0 targets the supported verification behavior of:
 
 ```text
-@veraanchor/verifier v0.3.0
+@veraanchor/verifier v0.4.0
 ```
 
-The browser-safe `@veraanchor/verifier/dataset` export added in JavaScript v0.3.1 is JavaScript-only; it has no Python counterpart.
+The browser-safe `@veraanchor/verifier/dataset` and `@veraanchor/verifier/ingest` exports are JavaScript-only; they have no Python counterpart.
 
 Parity is based on verification semantics and supported public behavior rather than language-specific implementation details.
 
