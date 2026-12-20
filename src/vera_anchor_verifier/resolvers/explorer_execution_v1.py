@@ -124,7 +124,7 @@ async def resolve_explorer_execution_v1(
 
         if row is None:
             return _result(
-                "invalid",
+                "unavailable",
                 "EXPLORER_RESULT_INVALID",
             )
 
@@ -135,9 +135,15 @@ async def resolve_explorer_execution_v1(
 
         if result_id is None or job_id is None:
             return _result(
-                "invalid",
+                "unavailable",
                 "EXPLORER_RESULT_SCOPE_MISSING",
             )
+
+        if row.get("hedera_network") is not None and row.get("hedera_network") not in (
+            "mainnet",
+            "testnet",
+        ):
+            return _result("unavailable", "EXPLORER_RESULT_INVALID")
 
         if (
             result_id != selected
@@ -174,15 +180,26 @@ async def resolve_explorer_execution_v1(
 
     if body is None:
         return _result(
-            "invalid",
+            "unavailable",
             "EXPLORER_EXECUTION_INVALID",
         )
 
     execution = _record(body.get("execution"))
 
+    # Missing or malformed scope leaves the execution unavailable; only well-formed
+    # scope can contradict.
     if (
         execution is None
-        or _identity(execution.get("job_id")) != job
+        or _identity(execution.get("job_id")) is None
+        or execution.get("hedera_network") not in ("mainnet", "testnet")
+    ):
+        return _result(
+            "unavailable",
+            "EXPLORER_EXECUTION_INVALID",
+        )
+
+    if (
+        _identity(execution.get("job_id")) != job
         or execution.get("hedera_network") != network
     ):
         return _result(
@@ -201,7 +218,7 @@ async def resolve_explorer_execution_v1(
         or body.get("contract_version") != "1.0.0"
     ):
         return _result(
-            "invalid",
+            "unavailable",
             "EXPLORER_EXECUTION_CONTRACT_UNSUPPORTED",
         )
 

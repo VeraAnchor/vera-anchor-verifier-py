@@ -28,6 +28,7 @@ from ..resolvers.explorer_transport_v1 import ExplorerPublicTransportV1
 from ..resolvers.hedera_mirror_v1 import (
     HederaMessageObservationV1,
     HederaMirrorV1Config,
+    check_hedera_mirror_v1_config,
     resolve_hedera_publication_v1,
 )
 from ..verification.source_intent_v1 import (
@@ -407,8 +408,8 @@ async def _execute(
         publication_disclosure=public_evidence.disclosure.status,
         hedera_mirror="not_requested" if mirror is None else mirror.status,
     )
-    # An invalid public record, disclosure or Mirror response contradicts the evidence,
-    # like a conflict.
+    # A public record, disclosure or Mirror conflict contradicts the evidence; unavailable
+    # evidence does not.
     consistency: EvidenceConsistency = (
         "conflict"
         if conflicts or public_resolution_contradiction_v1(resolution)
@@ -436,6 +437,7 @@ async def triangulate_dataset_v1(
     network = _required_network(subject)
     if subject.get("kind") != "dataset":
         raise TypeError("Dataset triangulation requires dataset intent")
+    check_hedera_mirror_v1_config(config.mirror, network)
 
     if receipt is _MISSING:
         source = await verify_dataset_v1_with_intent(
@@ -475,6 +477,7 @@ async def triangulate_ingest_v1(
     network = _required_network(subject)
     if subject.get("kind") != "ingest":
         raise TypeError("Ingest triangulation requires ingest intent")
+    check_hedera_mirror_v1_config(config.mirror, network)
 
     if receipt is _MISSING:
         source = await verify_ingest_v1_with_intent(

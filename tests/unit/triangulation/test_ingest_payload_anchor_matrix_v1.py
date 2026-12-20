@@ -56,7 +56,7 @@ from vera_anchor_verifier.triangulation.ingest_payload_anchor_v1 import (
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "conformance"
 VECTORS = FIXTURES / "ingest-payload-anchor-v1"
 MATRIX_PATH = FIXTURES / "ingest_payload_anchor_matrix_v1.json"
-MATRIX_SHA256 = "819edebc87bc9e99ec1866291115afc78af70bbf9b7e8273f3329c3767cc1dbb"
+MATRIX_SHA256 = "ca6eec60138ce94bf7dc387f365c0dac0c5b28b22c8f46e71be583c02f7af74b"
 
 # The JSON Ingest source the chain's committed receipt was built from.
 BUNDLE: dict[str, object] = {
@@ -169,6 +169,10 @@ def scenario(
             "evidence_pointer": pointer[:-3] + "-v2" if pointer.endswith("-v1") else pointer,
         }
         row["payload_json"] = _with_receipt_id(receipt)
+    if committed == "self_inconsistent":
+        row["payload_json"] = {**copy.deepcopy(CHAIN["committed_receipt"]), "receipt_id": "0" * 128}
+    if committed == "malformed":
+        row["payload_json"] = {"v": "v1", "kind": "ingest_receipt", "mode": "register_and_anchor"}
     if setup.get("core_anchor") == "invalid_response":
         del row["anchor_hash"]
 
@@ -229,6 +233,17 @@ def scenario(
             return response(400, {"error": "bad request"})
         if setup.get("core_anchor") == "forbidden":
             return response(403, {"error": "forbidden"})
+        if setup.get("core_anchor") == "rejected":
+            return response(422, {"error": "rejected"})
+        if setup.get("core_anchor") == "unparseable":
+            return CoreAuthorizedFetchResponseV1(
+                status=200, headers={"content-type": "application/json"}, body=b"{not json"
+            )
+        if setup.get("core_anchor") == "other_record":
+            return response(
+                200,
+                {"ok": True, "result": {**row, "id": "00000000-0000-4000-8000-000000000000"}},
+            )
         return response(200, {"ok": True, "result": row})
 
     async def core_post(

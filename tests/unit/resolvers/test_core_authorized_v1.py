@@ -237,31 +237,47 @@ def test_plaintext_requires_explicit_opt_in() -> None:
     )
 
 
+# A well-formed response for another network or locator contradicts the request; a
+# response outside the decrypt-only contract is malformed and leaves it unavailable.
 @pytest.mark.parametrize(
-    "body",
+    ("body", "status", "reason"),
     [
-        success(
-            hedera_network="mainnet",
+        (
+            success(
+                hedera_network="mainnet",
+            ),
+            "invalid",
+            "CORE_AUTHORIZED_NETWORK_MISMATCH",
         ),
-        success(
-            tx={
-                **cast_tx(success()["tx"]),
-                "message_id": "6@0.0.12345",
-            },
+        (
+            success(
+                tx={
+                    **cast_tx(success()["tx"]),
+                    "message_id": "6@0.0.12345",
+                },
+            ),
+            "invalid",
+            "CORE_AUTHORIZED_LOCATOR_MISMATCH",
         ),
-        success(
-            mode="decrypt_and_verify",
-            verified=True,
-            hash={
-                "expected": HASH,
-                "computed": HASH,
-                "match": True,
-            },
+        (
+            success(
+                mode="decrypt_and_verify",
+                verified=True,
+                hash={
+                    "expected": HASH,
+                    "computed": HASH,
+                    "match": True,
+                },
+            ),
+            "unavailable",
+            "CORE_AUTHORIZED_RESPONSE_INVALID",
         ),
     ],
 )
 def test_network_locator_and_verdict_drift_fail_closed(
     body: dict[str, object],
+    status: str,
+    reason: str,
 ) -> None:
     result = run(
         resolve_authorized_hcs_evidence_v1(
@@ -278,7 +294,7 @@ def test_network_locator_and_verdict_drift_fail_closed(
         )
     )
 
-    assert result.status == "invalid"
+    assert (result.status, result.reason_code) == (status, reason)
     assert result.evidence is None
 
 
@@ -295,7 +311,7 @@ def test_network_locator_and_verdict_drift_fail_closed(
         (429, "rate_limited", "CORE_RATE_LIMITED"),
         (
             400,
-            "invalid",
+            "unavailable",
             "CORE_AUTHORIZED_REQUEST_REJECTED",
         ),
         (
@@ -568,7 +584,7 @@ def test_oversized_response_is_rejected_before_json_parse() -> None:
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "CORE_AUTHORIZED_RESPONSE_TOO_LARGE",
     )
 
@@ -598,7 +614,7 @@ def test_actual_response_body_is_bounded() -> None:
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "CORE_AUTHORIZED_RESPONSE_TOO_LARGE",
     )
 
@@ -635,8 +651,8 @@ def test_json_content_type_is_required(
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
-        "CORE_AUTHORIZED_RESPONSE_INVALID",
+        "unavailable",
+        "CORE_AUTHORIZED_RESPONSE_NOT_JSON",
     )
 
 
@@ -714,6 +730,6 @@ def test_invalid_message_binding_is_rejected() -> None:
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "CORE_AUTHORIZED_RESPONSE_INVALID",
     )

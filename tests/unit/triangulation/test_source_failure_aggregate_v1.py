@@ -2,6 +2,7 @@ import asyncio
 import base64
 import dataclasses
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -791,7 +792,8 @@ def _build_and_validate(kind: str, result: object):
     [
         ("mismatch", _mirror_conflict, False, "conflict"),
         ("pass", _mirror_conflict, False, "conflict"),
-        ("mismatch", _same, True, "conflict"),
+        # A malformed registry event is unusable evidence, so the source failure decides.
+        ("mismatch", _same, True, "source_failed"),
         ("mismatch", _core_denied, False, "source_failed"),
         ("pass", _core_denied, False, "incomplete"),
     ],
@@ -1052,21 +1054,21 @@ def test_source_failed_report_and_conflict_labelled_twin_share_source_failure_co
     assert not [code for code in a.reason_codes if "CONFLICT" in code]
 
 
-INVALID_CELLS: list[dict[str, str]] = MATRIX["invalid_resolution_cells"]
+INVALID_CELLS: list[dict[str, Any]] = MATRIX["invalid_resolution_cells"]
 PUBLIC_SUBJECT = cast(
     VerificationSubject, {"kind": "dataset", "id": DATASET_KEY, "hedera_network": NETWORK}
 )
 
 
-def _public_evidence(invalid: str) -> ExplorerPublishedEvidenceV1:
+def _public_evidence(cell: Mapping[str, Any]) -> ExplorerPublishedEvidenceV1:
     record = (
         ExplorerPublicRecordV1(
-            status="invalid",
-            reason_code="PUBLIC_DATASET_RESPONSE_INVALID",
+            status=cell["status"],
+            reason_code=cell["reason_code"],
             observation=None,
             publication=None,
         )
-        if invalid == "public_record"
+        if cell["resolution"] == "public_record"
         else ExplorerPublicRecordV1(
             status="resolved",
             reason_code=None,
@@ -1089,12 +1091,12 @@ def _public_evidence(invalid: str) -> ExplorerPublishedEvidenceV1:
     )
     disclosure = (
         ExplorerPublicationDisclosureV1(
-            status="invalid",
-            reason_code="PUBLICATION_RECEIPT_INVALID",
+            status=cell["status"],
+            reason_code=cell["reason_code"],
             receipt_observation=None,
             message_binding_observation=None,
         )
-        if invalid == "publication_disclosure"
+        if cell["resolution"] == "publication_disclosure"
         else ExplorerPublicationDisclosureV1(
             status="resolved",
             reason_code=None,
@@ -1121,20 +1123,20 @@ def _public_evidence(invalid: str) -> ExplorerPublishedEvidenceV1:
     return ExplorerPublishedEvidenceV1(public_record=record, disclosure=disclosure)
 
 
-def _run_public_invalid(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
+def _run_public_invalid(monkeypatch: pytest.MonkeyPatch, cell: Mapping[str, Any]):
     async def fake_verify(**kwargs):
         del kwargs
         return _dataset_source(cell["source"])
 
     async def fake_publication(transport, request):
         del transport, request
-        return _public_evidence(cell["invalid"])
+        return _public_evidence(cell)
 
     async def fake_mirror(config, publication, subject):
         del config, publication, subject
-        if cell["invalid"] == "hedera_mirror":
+        if cell["resolution"] == "hedera_mirror":
             return HederaMessageObservationV1(
-                status="invalid", reason_code="MIRROR_REFERENCE_INVALID", observation=None
+                status=cell["status"], reason_code=cell["reason_code"], observation=None
             )
         return HederaMessageObservationV1(
             status="resolved",
@@ -1157,32 +1159,54 @@ def _run_public_invalid(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
     )
 
 
-def _core_invalid(base: AuthorizedHcsObservationsV1Result) -> AuthorizedHcsObservationsV1Result:
-    return dataclasses.replace(
-        base,
-        core=AuthorizedHcsEvidenceV1Result(
-            status="invalid", reason_code="CORE_AUTHORIZED_REQUEST_REJECTED", evidence=None
-        ),
-        authorized_observation=None,
-        mirror=None,
-        mirror_resolution="not_resolved",
+def _core_failure(cell: Mapping[str, Any]):
+    def override(base: AuthorizedHcsObservationsV1Result) -> AuthorizedHcsObservationsV1Result:
+        return dataclasses.replace(
+            base,
+            core=AuthorizedHcsEvidenceV1Result(
+                status=cell["status"], reason_code=cell["reason_code"], evidence=None
+            ),
+            authorized_observation=None,
+            mirror=None,
+            mirror_resolution="not_resolved",
+        )
+
+    return override
+
+
+def _mirror_failure(cell: Mapping[str, Any]):
+    def override(base: AuthorizedHcsObservationsV1Result) -> AuthorizedHcsObservationsV1Result:
+        return dataclasses.replace(
+            base,
+            mirror=HederaMessageObservationV1(
+                status=cell["status"], reason_code=cell["reason_code"], observation=None
+            ),
+            mirror_resolution=cell["status"],
+        )
+
+    return override
+
+
+def _saved_invalid(portable: object, resolution: str, consistency: str) -> dict[str, Any]:
+    """A report saved by an earlier release: the resolution recorded as invalid, with the
+    given aggregate."""
+    data = json.loads(json.dumps(dataclasses.asdict(cast(Any, portable))))
+    data["context"]["consistency"] = consistency
+    data["context"]["resolution"][resolution] = "invalid"
+    del data["report_sha3_512"]
+    canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    data["report_sha3_512"] = sha3_512_hex(
+        b"va:portable-verification-report:v1\x00" + canonical.encode("utf-8")
     )
+    return data
 
 
-def _mirror_invalid(base: AuthorizedHcsObservationsV1Result) -> AuthorizedHcsObservationsV1Result:
-    return dataclasses.replace(
-        base,
-        mirror=HederaMessageObservationV1(
-            status="invalid", reason_code="MIRROR_REFERENCE_INVALID", observation=None
-        ),
-        mirror_resolution="invalid",
-    )
-
-
-def _run_invalid(monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]):
+def _run_invalid(monkeypatch: pytest.MonkeyPatch, cell: Mapping[str, Any]):
     if cell["kind"] == "public_triangulation":
         return _run_public_invalid(monkeypatch, cell)
-    override = _core_invalid if cell["invalid"] == "authorized_core" else _mirror_invalid
+    override = (
+        _core_failure(cell) if cell["resolution"] == "authorized_core" else _mirror_failure(cell)
+    )
     if cell["kind"] == "authorized_dataset_triangulation":
         return _run_dataset_with(
             monkeypatch, cell["source"], override, _dataset_payload("consistent")
@@ -1204,20 +1228,26 @@ def _invalid_policy(portable: Any, kind: str) -> VerificationPolicyV1:
 
 
 def test_invalid_resolution_cells_cover_every_combination_once() -> None:
-    assert len(INVALID_CELLS) == 14
-    assert len({f"{c['kind']}/{c['invalid']}/{c['source']}" for c in INVALID_CELLS}) == 14
+    assert len(INVALID_CELLS) == 18
+    assert (
+        len({f"{c['kind']}/{c['resolution']}/{c['response']}/{c['source']}" for c in INVALID_CELLS})
+        == 18
+    )
 
 
 @pytest.mark.parametrize(
     "cell",
-    [cell for cell in INVALID_CELLS if cell["kind"] != "execution_triangulation"],
-    ids=lambda cell: f"{cell['kind']}-{cell['invalid']}=invalid-source={cell['source']}",
+    INVALID_CELLS,
+    ids=lambda cell: (
+        f"{cell['kind']}-{cell['resolution']}-{cell['response']}-source={cell['source']}"
+    ),
 )
-def test_invalid_resolution_is_a_contradiction_everywhere(
-    monkeypatch: pytest.MonkeyPatch, cell: dict[str, str]
+def test_contradicting_evidence_is_conflict_and_malformed_evidence_never_is(
+    monkeypatch: pytest.MonkeyPatch, cell: dict[str, Any]
 ) -> None:
     out = _run_invalid(monkeypatch, cell)
     assert out.consistency == cell["consistency"]
+    assert getattr(out.resolution, cell["resolution"]) == cell["status"]
     prefix = "ingest" if cell["kind"] == "authorized_ingest_triangulation" else "dataset"
     assert _failed_source_checks(out.report) == (
         [f"{prefix}.source_binding"] if cell["source"] == "mismatch" else []
@@ -1228,37 +1258,45 @@ def test_invalid_resolution_is_a_contradiction_everywhere(
     validity = validate_portable_verification_report_v1(portable)
     assert validity.status == "valid"
     assert validity.aggregate_interpretation == PortableAggregateInterpretationV1(
-        recorded="conflict", current="conflict", legacy_rule_applied=False
+        recorded=cell["consistency"], current=cell["consistency"], legacy_rule_applied=False
     )
     decision = assess_portable_verification_policy_v1(
         portable, _invalid_policy(portable, cell["kind"])
     )
-    assert decision.decision == "deny"
+    assert decision.decision == cell["decision"]
     assert cell["policy_reason_code"] in decision.reason_codes
+    assert any(code.endswith("_CONFLICT") for code in decision.reason_codes) == (
+        cell["consistency"] == "conflict"
+    )
     assert ("POLICY_SOURCE_VERIFICATION_FAILED" in decision.reason_codes) == (
         cell["source"] == "mismatch"
     )
-
-    # The builder no longer accepts the earlier label for this result.
-    with pytest.raises(TypeError, match=r"Inconsistent .* aggregate"):
-        create_portable_verification_report_v1(
-            PortableVerificationReportV1Input(
-                kind=cast(Any, cell["kind"]),
-                result=cast(Any, dataclasses.replace(out, consistency=cell["earlier_label"])),
+    # The authorized builders accept only the aggregate the current rule derives. (The
+    # public builder still accepts a caller-stated conflict, which fails closed.)
+    if cell["consistency"] != "conflict" and cell["kind"] != "public_triangulation":
+        with pytest.raises(TypeError, match=r"Inconsistent .* aggregate"):
+            create_portable_verification_report_v1(
+                PortableVerificationReportV1Input(
+                    kind=cast(Any, cell["kind"]),
+                    result=cast(Any, dataclasses.replace(out, consistency="conflict")),
+                )
             )
+
+    # Reports saved with the resolution recorded as invalid stay valid.
+    for saved in cell["saved_invalid_reports"]:
+        earlier = _saved_invalid(portable, cell["resolution"], saved["consistency"])
+        earlier_validity = validate_portable_verification_report_v1(earlier)
+        assert earlier_validity.status == "valid"
+        assert earlier_validity.aggregate_interpretation == PortableAggregateInterpretationV1(
+            recorded=saved["consistency"],
+            current=saved["current"],
+            legacy_rule_applied=saved["legacy_rule_applied"],
         )
-    # A report saved with the earlier label stays valid and is read as conflict.
-    earlier = _relabel(portable, cell["earlier_label"])
-    earlier_validity = validate_portable_verification_report_v1(earlier)
-    assert earlier_validity.status == "valid"
-    assert earlier_validity.aggregate_interpretation == PortableAggregateInterpretationV1(
-        recorded=cell["earlier_label"], current="conflict", legacy_rule_applied=True
-    )
-    earlier_decision = assess_portable_verification_policy_v1(
-        earlier, _invalid_policy(portable, cell["kind"])
-    )
-    assert earlier_decision.decision == "deny"
-    assert earlier_decision.reason_codes == decision.reason_codes
+        earlier_decision = assess_portable_verification_policy_v1(
+            earlier, _invalid_policy(portable, cell["kind"])
+        )
+        assert earlier_decision.decision == saved["decision"]
+        assert saved["policy_reason_code"] in earlier_decision.reason_codes
 
 
 RESPONSE_CELLS: list[dict[str, Any]] = MATRIX["mirror_response_cells"]
@@ -1333,7 +1371,7 @@ def _run_response(monkeypatch: pytest.MonkeyPatch, cell: dict[str, Any]):
 
         async def fake_publication(transport, request):
             del transport, request
-            return _public_evidence("none")
+            return _public_evidence({"resolution": "none"})
 
         async def real_mirror(_config, publication, subject):
             return await resolve_hedera_publication_v1(config, publication, subject)

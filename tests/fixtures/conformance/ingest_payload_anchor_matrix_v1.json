@@ -2,9 +2,9 @@
   "schema_version": "va.conformance.ingest-payload-anchor-matrix.v1",
   "description": "Authorized Ingest payload-anchor decision matrix over the Core-generated chain in ingest-payload-anchor-v1/chain.json. Precedence: conflict > source_failed > incomplete > consistent. Shared byte-for-byte by the JavaScript and Python SDKs.",
   "setup_keys": {
-    "core_anchor": "ok (default) | forbidden (HTTP 403) | invalid_response (anchor_hash removed from the record)",
+    "core_anchor": "ok (default) | forbidden (HTTP 403) | rejected (HTTP 422) | unparseable (HTTP 200 body that is not JSON) | other_record (a well-formed record with another id) | invalid_response (anchor_hash removed from the record)",
     "row": "field overrides on chain.core_anchor_request",
-    "committed_receipt": "chain (default) | not_object (payload_json is a string) | missing (payload_json null) | resigned_pointer (pointers.evidence_pointer ends -v2, receipt_id recomputed)",
+    "committed_receipt": "chain (default) | not_object (payload_json is a string) | missing (payload_json null) | resigned_pointer (pointers.evidence_pointer ends -v2, receipt_id recomputed) | malformed (an object with v, kind and mode only) | self_inconsistent (the chain receipt with receipt_id '0' x 128)",
     "core_payload": "chain (default) | null | version_1 | unknown_field (payload.extra = 1) | anchor_hash_altered (payload.anchor_hash = '7' x 128)",
     "core_tx": "overrides on Core's tx evidence",
     "mirror": "ok (default) | unavailable (HTTP 404) | other_bytes",
@@ -586,14 +586,14 @@
     },
     {
       "id": "core_anchor_response_invalid",
-      "note": "Core returns an anchor record that cannot be read",
+      "note": "Core withholds a required field of the anchor record (no anchor_hash)",
       "setup": {
         "core_anchor": "invalid_response"
       },
       "expect": {
-        "consistency": "source_failed",
+        "consistency": "incomplete",
         "findings": {
-          "ingest.payload_anchor.committed_receipt": "fail",
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
           "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
           "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
           "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
@@ -608,7 +608,7 @@
           "ledger_basis": "none",
           "ledger_decrypt": "not_requested",
           "envelope": "unsupported_envelope",
-          "committed_receipt": "invalid",
+          "committed_receipt": "unavailable",
           "held_receipt": "not_supplied"
         }
       }
@@ -650,9 +650,9 @@
         "committed_receipt": "missing"
       },
       "expect": {
-        "consistency": "source_failed",
+        "consistency": "incomplete",
         "findings": {
-          "ingest.payload_anchor.committed_receipt": "fail",
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
           "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
           "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
           "triangulation.ingest_payload_anchor.anchor_hash": "pass",
@@ -667,7 +667,214 @@
           "ledger_basis": "core_attested",
           "ledger_decrypt": "not_requested",
           "envelope": "ok",
+          "committed_receipt": "unavailable",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_anchor_row_malformed",
+      "note": "Core returns an anchor record with a malformed field",
+      "setup": {
+        "row": {
+          "anchor_hash": "not-a-hash"
+        }
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "unavailable",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_anchor_unparseable",
+      "note": "Core returns an anchor response that is not parseable JSON",
+      "setup": {
+        "core_anchor": "unparseable"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "unavailable",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_anchor_rejected",
+      "note": "Core rejects the anchor read with an unexpected 4xx status",
+      "setup": {
+        "core_anchor": "rejected"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "unavailable",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_anchor_other_record",
+      "note": "Core returns a well-formed anchor record for another request",
+      "setup": {
+        "core_anchor": "other_record"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "fail",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
           "committed_receipt": "invalid",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "core_anchor_other_network",
+      "note": "Core returns a well-formed anchor record for the other network",
+      "setup": {
+        "row": {
+          "hedera_network": "mainnet"
+        }
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "fail",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.envelope": "indeterminate",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "indeterminate",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "none",
+          "ledger_decrypt": "not_requested",
+          "envelope": "unsupported_envelope",
+          "committed_receipt": "invalid",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "committed_receipt_malformed",
+      "note": "stored payload is an object that is not a valid receipt",
+      "setup": {
+        "committed_receipt": "malformed"
+      },
+      "expect": {
+        "consistency": "incomplete",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_hash": "indeterminate",
+          "triangulation.ingest_payload_anchor.payload_bytes": "indeterminate",
+          "triangulation.ingest_payload_anchor.anchor_hash": "pass",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "skipped",
+          "triangulation.authorized_ingest.receipt_profile": "indeterminate"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "unavailable",
+          "held_receipt": "not_supplied"
+        }
+      }
+    },
+    {
+      "id": "committed_receipt_self_inconsistent",
+      "note": "stored receipt is well-formed but its receipt_id does not match its content",
+      "setup": {
+        "committed_receipt": "self_inconsistent"
+      },
+      "expect": {
+        "consistency": "conflict",
+        "findings": {
+          "ingest.payload_anchor.committed_receipt": "pass",
+          "triangulation.ingest_payload_anchor.payload_hash": "fail",
+          "triangulation.ingest_payload_anchor.payload_bytes": "pass",
+          "triangulation.ingest_payload_anchor.anchor_hash": "fail",
+          "triangulation.ingest_payload_anchor.envelope": "pass",
+          "triangulation.ingest_payload_anchor.ledger_metadata": "pass",
+          "ingest.payload_anchor.ledger_decrypt": "skipped",
+          "ingest.payload_anchor.held_receipt": "skipped",
+          "ingest.payload_anchor.commitment_boundary": "pass",
+          "triangulation.authorized_ingest.receipt_profile": "fail"
+        },
+        "payload_anchor": {
+          "ledger_basis": "core_attested",
+          "ledger_decrypt": "not_requested",
+          "envelope": "ok",
+          "committed_receipt": "resolved",
           "held_receipt": "not_supplied"
         }
       }

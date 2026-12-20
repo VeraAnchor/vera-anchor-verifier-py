@@ -4,6 +4,102 @@ All notable changes to the Vera Anchor Verifier SDK for Python are documented he
 
 The project follows semantic versioning while the public API remains pre-1.0.
 
+## [0.5.0] - Unreleased
+
+### Breaking
+
+Malformed, unusable or unavailable evidence is never a conflict. Only
+well-formed evidence that contradicts the request or another observation
+makes the aggregate `conflict`. This replaces the 0.4.0 rule that any invalid
+resolution is a contradiction. Evidence that is now unresolved makes the
+aggregate `incomplete`, or `source_failed` with a local source failure, and
+policy leaves the requirement unresolved instead of returning `*_CONFLICT` or
+`*_SOURCE_FAILED`.
+
+- Authorized Core reads: a non-JSON, empty, unparseable, oversized or
+  schema-invalid response, an unexpected 4xx status, or a failure while
+  reading the body is now `unavailable` instead of `invalid`.
+  `CORE_AUTHORIZED_RESPONSE_INVALID` is split: it now means only JSON that
+  violates the response contract, including a malformed transaction id or
+  network returned by Core. New reason codes:
+  `CORE_AUTHORIZED_RESPONSE_NOT_JSON`, `CORE_AUTHORIZED_RESPONSE_EMPTY` and
+  `CORE_AUTHORIZED_RESPONSE_UNPARSEABLE`. A well-formed response for another
+  Hedera network is `invalid` with the new `CORE_AUTHORIZED_NETWORK_MISMATCH`.
+  Locator and disclosure mismatches stay `invalid` and make the aggregate
+  `conflict`; they are compared only after the whole response is known to be
+  well-formed, and a response that omits the requested locator is
+  `unavailable` with `CORE_AUTHORIZED_RESPONSE_INVALID`.
+- Core anchor request rows (authorized Ingest): the same split applies, with
+  the new `CORE_ANCHOR_REQUEST_RESPONSE_NOT_JSON`,
+  `CORE_ANCHOR_REQUEST_RESPONSE_EMPTY` and
+  `CORE_ANCHOR_REQUEST_RESPONSE_UNPARSEABLE`; these rows are `unavailable`.
+  `CORE_ANCHOR_REQUEST_RESPONSE_INVALID` now means only a row that violates
+  the contract. A row that withholds its id or anchor hash is `unavailable`
+  with the new `CORE_ANCHOR_REQUEST_EVIDENCE_WITHHELD`. On this path
+  `CORE_AUTHORIZED_REQUEST_TIMEOUT` and `CORE_AUTHORIZED_REQUEST_UNAVAILABLE`
+  are renamed `CORE_ANCHOR_REQUEST_TIMEOUT` and
+  `CORE_ANCHOR_REQUEST_UNAVAILABLE`. A well-formed row for another record,
+  proof date or network stays `invalid`
+  (`CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH`,
+  `CORE_ANCHOR_REQUEST_NETWORK_MISMATCH`) and is now a contradiction: the
+  aggregate is `conflict`, not `source_failed`. A report with this aggregate
+  does not validate under 0.4.0.
+  A row whose HCS message id is longer than 256 UTF-8 bytes is
+  `unavailable` with `CORE_ANCHOR_REQUEST_RESPONSE_INVALID`; it used to make
+  authorized Ingest triangulation throw.
+- Ingest committed receipt: a missing or malformed committed receipt, a
+  malformed anchor row and an Ingest envelope that cannot be decrypted or
+  parsed locally make the committed-receipt check `indeterminate`, not
+  `fail`. A caller-held receipt whose explicit anchor references differ from
+  the anchor is still a source failure. A well-formed committed receipt served
+  by Core that is inconsistent with itself is still a contradiction.
+- Hedera Mirror: a malformed transaction reference in Core or Explorer
+  evidence is `unavailable` with `MIRROR_REFERENCE_INVALID`; the message
+  resolver no longer returns `invalid`. A malformed caller-supplied
+  transaction id or Mirror configuration (base URL or request bounds) now
+  throws a `TypeError` before any request is made, from the Mirror resolvers,
+  the authorized Core read and authorized and public triangulation.
+- Vera Anchor Explorer: a malformed, oversized or incomplete Dataset,
+  publication or execution record is `unavailable` instead of `invalid`; the
+  resolvers no longer return `invalid`. A well-formed record for another
+  network, dataset, transaction, entity or job is `conflict`. New reason
+  codes: `PUBLIC_NETWORK_MISMATCH`, `PUBLICATION_TRANSACTION_ID_MISSING`,
+  `PUBLICATION_TOPIC_ID_MISSING` and `PUBLICATION_RECEIPT_ENTITY_MISMATCH`.
+- Dataset registry events: a malformed decrypted event is `unavailable`
+  instead of `invalid`, with the same reason codes. A network mismatch stays
+  `conflict`.
+- Report builders: the authorized builders reject a Hedera Mirror, registry
+  event or receipt status stated as `invalid`, and the public builder rejects
+  a public resolution stated as `invalid`.
+
+### Saved reports
+
+Every report that validated under 0.4.0 still validates, with its recorded
+statuses and findings unchanged. `aggregate_interpretation.current` follows
+the new rule and `legacy_rule_applied` is `true` where it differs from the
+recorded aggregate:
+
+- a recorded `conflict` or `source_failed` that rests only on malformed or
+  unavailable evidence (a saved Hedera Mirror or registry event `invalid`, or
+  a failed check that records only malformed or unavailable evidence) is now
+  `incomplete`, or `source_failed` with a local source failure, and policy
+  leaves the requirement unresolved;
+- a saved `invalid` public record, publication disclosure or authorized Core
+  read stays `conflict`;
+- a saved failed committed-receipt check for a Core anchor row that names
+  another locator or network is now `conflict`.
+
+Two new conformance fixtures are shared byte-for-byte by both SDKs: the
+indeterminate-evidence matrix and a set of reports generated with the
+published 0.4.0 JavaScript and Python packages (byte-identical between them).
+
+### Unchanged
+
+- HCS standards resolvers and verification (HCS-1, HCS-2, HCS-11, HCS-13,
+  HCS-14 and HCS-26) keep their 0.4.0 statuses and reason codes.
+- Public execution triangulation keeps treating a malformed execution Mirror
+  response as unresolved, as in 0.4.0.
+
 ## [0.4.0] - 2026-12-19
 
 From 0.4.0 the Python and JavaScript SDKs share version numbers; this release

@@ -379,7 +379,13 @@ def evaluate_ingest_payload_anchor_v1(
     # Committed receipt.
     committed_status: CommittedReceiptStatusV1 = "unavailable"
     committed: object = None
+    # Only a JSON payload that is not an object yields a not-computable commitment
+    # without a receipt.
+    not_object_payload = False
     if input.anchor.status != "resolved" or row is None:
+        # The anchor resolver is ``invalid`` only for a well-formed row that contradicts
+        # the requested record (a contradiction); anything else leaves the receipt
+        # unavailable.
         findings.append(
             _finding(
                 _C.committed_receipt,
@@ -395,17 +401,22 @@ def evaluate_ingest_payload_anchor_v1(
             _finding(_C.committed_receipt, "unsupported", "INGEST_ANCHOR_NOT_RECEIPT_ANCHOR")
         )
     elif not row.payload_json_present:
-        committed_status = "invalid"
-        findings.append(_finding(_C.committed_receipt, "fail", "INGEST_COMMITTED_RECEIPT_MISSING"))
+        # Core withholds or lacks the stored receipt: unavailable, not a failure.
+        findings.append(
+            _finding(_C.committed_receipt, "indeterminate", "INGEST_COMMITTED_RECEIPT_MISSING")
+        )
     elif not isinstance(row.payload_json, dict):
         # A committed payload that is JSON but not an object cannot be a receipt: not computable.
         committed_status = "unavailable"
+        not_object_payload = True
         findings.append(
             _finding(_C.committed_receipt, "indeterminate", "INGEST_PAYLOAD_NOT_JSON_OBJECT")
         )
     elif input.committed_profile == "invalid":
-        committed_status = "invalid"
-        findings.append(_finding(_C.committed_receipt, "fail", "INGEST_COMMITTED_RECEIPT_INVALID"))
+        # A malformed receipt served by Core is unusable evidence, never a failure.
+        findings.append(
+            _finding(_C.committed_receipt, "indeterminate", "INGEST_COMMITTED_RECEIPT_INVALID")
+        )
     elif input.committed_profile == "unsupported":
         committed_status = "unsupported"
         findings.append(
@@ -419,7 +430,7 @@ def evaluate_ingest_payload_anchor_v1(
         compute_core_payload_commitment_v1(committed)
         if committed_status == "resolved"
         else compute_core_payload_commitment_v1(row.payload_json)
-        if row is not None and row.payload_json_present and committed_status == "unavailable"
+        if row is not None and not_object_payload
         else None
     )
     computed = commitment if commitment is not None and commitment.status == "computed" else None

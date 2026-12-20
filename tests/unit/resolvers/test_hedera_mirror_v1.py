@@ -16,6 +16,7 @@ from vera_anchor_verifier.resolvers import (
 )
 from vera_anchor_verifier.resolvers.hedera_mirror_v1 import (
     HederaMirrorFetchResponseV1,
+    observe_hedera_message_v1,
 )
 
 SUBJECT = {
@@ -626,7 +627,33 @@ def test_failed_transaction_is_explicit_conflict() -> None:
     )
 
 
-def test_invalid_transaction_reference_is_invalid() -> None:
+def test_malformed_caller_transaction_reference_is_rejected_before_any_request() -> None:
+    fetch = FakeMirrorFetch(
+        {
+            "topics/0.0.123/messages/7": json_response(
+                message_row(b"abc")
+            ),
+        }
+    )
+
+    with pytest.raises(TypeError):
+        run(
+            resolve_hedera_message_v1(
+                config(fetch),
+                HederaMessageLocatorV1(
+                    hedera_network="testnet",
+                    topic_id="0.0.123",
+                    sequence_number=7,
+                    transaction_id="not-a-transaction",
+                ),
+                SUBJECT,
+            )
+        )
+
+    assert fetch.calls == []
+
+
+def test_malformed_evidence_transaction_reference_is_unavailable() -> None:
     fetch = FakeMirrorFetch(
         {
             "topics/0.0.123/messages/7": json_response(
@@ -636,7 +663,7 @@ def test_invalid_transaction_reference_is_invalid() -> None:
     )
 
     result = run(
-        resolve_hedera_message_v1(
+        observe_hedera_message_v1(
             config(fetch),
             HederaMessageLocatorV1(
                 hedera_network="testnet",
@@ -652,7 +679,7 @@ def test_invalid_transaction_reference_is_invalid() -> None:
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "MIRROR_REFERENCE_INVALID",
     )
 
@@ -677,27 +704,23 @@ def test_untrusted_mirror_base_urls_fail_closed(
         }
     )
 
-    result = run(
-        resolve_hedera_message_v1(
-            HederaMirrorV1Config(
-                base_urls={
-                    "testnet": base_url,
-                },
-                fetch_impl=fetch,
-            ),
-            HederaMessageLocatorV1(
-                hedera_network="testnet",
-                topic_id="0.0.123",
-                sequence_number=7,
-            ),
-            SUBJECT,
+    # An untrusted Mirror configuration is a caller error, raised before any request.
+    with pytest.raises(TypeError):
+        run(
+            resolve_hedera_message_v1(
+                HederaMirrorV1Config(
+                    base_urls={
+                        "testnet": base_url,
+                    },
+                    fetch_impl=fetch,
+                ),
+                HederaMessageLocatorV1(
+                    hedera_network="testnet",
+                    topic_id="0.0.123",
+                    sequence_number=7,
+                ),
+                SUBJECT,
+            )
         )
-    )
 
-    assert (
-        result.status,
-        result.reason_code,
-    ) == (
-        "invalid",
-        "MIRROR_REFERENCE_INVALID",
-    )
+    assert fetch.calls == []

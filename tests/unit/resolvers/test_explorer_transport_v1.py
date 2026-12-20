@@ -321,7 +321,7 @@ def test_transport_failure_is_unavailable() -> None:
     )
 
 
-def test_declared_network_mismatch_is_invalid() -> None:
+def test_declared_network_mismatch_is_a_conflict() -> None:
     fetch = FakeFetch(
         response(
             headers={"X-Hedera-Network": "mainnet"},
@@ -340,7 +340,7 @@ def test_declared_network_mismatch_is_invalid() -> None:
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "conflict",
         "EXPLORER_NETWORK_MISMATCH",
     )
 
@@ -411,7 +411,7 @@ def test_response_must_be_strict_utf8_json_object(
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "EXPLORER_RESPONSE_INVALID",
     )
 
@@ -437,6 +437,6 @@ def test_missing_response_body_is_distinct() -> None:
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "EXPLORER_EMPTY_RESPONSE",
     )

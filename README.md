@@ -6,11 +6,11 @@ The SDK is local-first. Offline workflows recompute commitments from caller-supp
 
 The verifier is designed for relying parties that need deterministic verification results they can evaluate under their own acceptance policy.
 
-Python v0.4.0 targets verification parity with `@veraanchor/verifier` JavaScript v0.4.0. The two packages share version numbers from 0.4.0 on.
+Python v0.5.0 targets verification parity with `@veraanchor/verifier` JavaScript v0.5.0. The two packages share version numbers from 0.4.0 on.
 
 ## Status
 
-Python v0.4.0 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.4.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
+Python v0.5.0 implements the supported verification surface of Vera Anchor Verifier JavaScript v0.5.0 and is qualified through deterministic unit tests, integration workflows, cross-language golden vectors, and live Hedera mainnet conformance.
 
 The current release remains pre-1.0. Public schemas, verification semantics, reason codes, resolver boundaries, and policy behavior should therefore be treated as versioned interfaces.
 
@@ -69,17 +69,17 @@ The package has no required runtime dependencies.
 From PyPI:
 
 ```sh
-python -m pip install vera-anchor-verifier==0.4.0
+python -m pip install vera-anchor-verifier==0.5.0
 ```
 
-Upgrading from 0.2.x: 0.4.0 changes aggregate labels, reason codes and the authorized Ingest input. See the [Changelog](CHANGELOG.md).
+Upgrading from 0.4.x: 0.5.0 reports malformed, unusable or unavailable evidence as unresolved instead of as a conflict, and changes resolver statuses and reason codes. Saved 0.4.0 reports still validate. See the [Changelog](CHANGELOG.md).
 
 Local decryption of Ingest anchor messages (authorized Ingest `ledger_decrypt`) needs the
 optional `decrypt` extra. Without it, local decryption is reported as unavailable, never as a
 pass:
 
 ```sh
-python -m pip install "vera-anchor-verifier[decrypt]==0.4.0"
+python -m pip install "vera-anchor-verifier[decrypt]==0.5.0"
 ```
 
 For local development:
@@ -631,10 +631,10 @@ Release qualification should additionally include:
 
 This package is the Python implementation of the Vera Anchor Verifier SDK.
 
-Python v0.4.0 targets the supported verification behavior of:
+Python v0.5.0 targets the supported verification behavior of:
 
 ```text
-@veraanchor/verifier v0.4.0
+@veraanchor/verifier v0.5.0
 ```
 
 The browser-safe `@veraanchor/verifier/dataset` and `@veraanchor/verifier/ingest` exports are JavaScript-only; they have no Python counterpart.

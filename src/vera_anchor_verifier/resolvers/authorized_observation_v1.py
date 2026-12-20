@@ -25,7 +25,8 @@ from .hedera_mirror_v1 import (
     HederaMessageLocatorV1,
     HederaMessageObservationV1,
     HederaMirrorV1Config,
-    resolve_hedera_message_v1,
+    check_hedera_mirror_v1_config,
+    observe_hedera_message_v1,
 )
 
 _ECMASCRIPT_TRIM = (
@@ -209,6 +210,7 @@ async def resolve_authorized_hcs_observations_v1(
     This function does not declare the sources consistent or policy-acceptable.
     """
     _checked_subject(input.subject, input.request.network)
+    check_hedera_mirror_v1_config(config.mirror, input.request.network)
     core = await resolve_authorized_hcs_evidence_v1(config.core, input.request)
 
     if core.status != "resolved" or core.evidence is None:
@@ -243,7 +245,9 @@ async def resolve_authorized_hcs_observations_v1(
         )
 
     mirror_config = HederaMirrorV1Config() if config.mirror is None else config.mirror
-    mirror = await resolve_hedera_message_v1(
+    # The locator comes from Core's response, so a malformed transaction id in it
+    # leaves Mirror unavailable.
+    mirror = await observe_hedera_message_v1(
         mirror_config,
         prepared.mirror_locator,
         input.subject,

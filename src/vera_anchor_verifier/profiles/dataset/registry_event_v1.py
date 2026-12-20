@@ -135,7 +135,7 @@ def parse_dataset_registry_version_created_v1(
 
     if envelope is None:
         return _result(
-            "invalid",
+            "unavailable",
             "AUTHORIZED_DATASET_PAYLOAD_INVALID",
         )
 
@@ -152,7 +152,7 @@ def parse_dataset_registry_version_created_v1(
 
     if network not in ("mainnet", "testnet"):
         return _result(
-            "invalid",
+            "unavailable",
             "AUTHORIZED_DATASET_NETWORK_INVALID",
         )
 
@@ -171,7 +171,7 @@ def parse_dataset_registry_version_created_v1(
 
     if body is None:
         return _result(
-            "invalid",
+            "unavailable",
             "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID",
         )
 
@@ -209,7 +209,7 @@ def parse_dataset_registry_version_created_v1(
         != f"{dataset_key}@{version}"
     ):
         return _result(
-            "invalid",
+            "unavailable",
             "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID",
         )
 
@@ -225,7 +225,7 @@ def parse_dataset_registry_version_created_v1(
         or schema_hash is _INVALID
     ):
         return _result(
-            "invalid",
+            "unavailable",
             "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID",
         )
 

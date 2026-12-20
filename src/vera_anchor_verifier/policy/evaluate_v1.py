@@ -18,7 +18,10 @@ from ..reports.portable_v1 import (
     PortableVerificationReportV1Input,
     create_portable_verification_report_v1,
 )
-from ..reports.validation_v1 import validate_portable_verification_report_v1
+from ..reports.validation_v1 import (
+    is_unusable_evidence_failure_v1,
+    validate_portable_verification_report_v1,
+)
 from ..resolvers.hcs1_mirror_v1 import Hcs1MirrorV1Config
 from ..standards.hcs.hcs1_v1 import Hcs1V1ContentOptions
 from ..triangulation.authorized_dataset_v1 import (
@@ -31,6 +34,7 @@ from ..triangulation.authorized_ingest_v1 import (
     AuthorizedIngestTriangulationV1Input,
     triangulate_authorized_ingest_v1,
 )
+from ..triangulation.compare_v1 import INGEST_ANCHOR_CONTRADICTION_CODES
 from ..triangulation.execution_public_v1 import (
     PublicExecutionTriangulationV1Config,
     triangulate_public_execution_v1,
@@ -39,6 +43,10 @@ from ..triangulation.public_v1 import (
     PublicTriangulationV1Config,
     triangulate_dataset_v1,
     triangulate_ingest_v1,
+)
+from ..triangulation.resolution_contradiction_v1 import (
+    authorized_resolution_contradiction_v1,
+    public_resolution_contradiction_v1,
 )
 from ..verification.source_intent_v1 import (
     verify_dataset_v1_with_intent,
@@ -427,9 +435,7 @@ def _public_evidence(
             resolution.get("publication_disclosure"),
             resolution.get("hedera_mirror"),
         )
-        contradiction = aggregate == "conflict" or any(
-            status in ("conflict", "invalid") for status in statuses
-        )
+        contradiction = aggregate == "conflict" or public_resolution_contradiction_v1(resolution)
         source_failed = aggregate == "source_failed"
         complete = (
             aggregate == "consistent"
@@ -510,11 +516,8 @@ def _authorized_evidence(
         if kind == "authorized_dataset_triangulation"
         else resolution.get("ingest_receipt")
     )
-    contradiction = (
-        aggregate == "conflict"
-        or resolution.get("authorized_core") == "invalid"
-        or resolution.get("hedera_mirror") in ("invalid", "conflict")
-        or profile_status in ("invalid", "conflict")
+    contradiction = aggregate == "conflict" or authorized_resolution_contradiction_v1(
+        resolution, profile_status
     )
     complete = (
         aggregate == "consistent"
@@ -572,15 +575,23 @@ def _has_local_support(
     return False
 
 
-def _failed_check_ids(core: Mapping[str, object]) -> list[str]:
-    return [
-        str(row.get("check_id"))
-        for row in (
-            _mapping(value, "portable finding")
-            for value in _sequence(core.get("findings"), "portable findings")
-        )
-        if row.get("outcome") == "fail"
-    ]
+def _failed_findings(core: Mapping[str, object]) -> list[tuple[str, str]]:
+    """(check_id, reason_code) of every failed finding, except one an earlier release
+    recorded for malformed or unavailable evidence: it is read as validation reads it,
+    as unresolved evidence carried by the aggregate."""
+    out: list[tuple[str, str]] = []
+    for row in (
+        _mapping(value, "portable finding")
+        for value in _sequence(core.get("findings"), "portable findings")
+    ):
+        if row.get("outcome") != "fail":
+            continue
+        check_id = str(row.get("check_id"))
+        reason = row.get("reason_code")
+        reason_code = reason if isinstance(reason, str) else ""
+        if not is_unusable_evidence_failure_v1(check_id, reason_code):
+            out.append((check_id, reason_code))
+    return out
 
 
 def _decide(
@@ -713,12 +724,18 @@ def _decide(
         )
 
     # A failed finding is never ignored merely because it wasn't named in policy.
-    # Contradictions between independent observations (triangulation.*, or an
-    # independently resolved standards reference) are conflicts; any other failed
-    # finding, including the locally recomputed standards.reference_summary, is a
-    # local source-verification failure.
-    def contradiction_check(check_id: str) -> bool:
-        return check_id.startswith("triangulation.") or (
+    # Contradictions between independent observations (triangulation.*, a Core anchor
+    # row that contradicts the record, or an independently resolved standards
+    # reference) are conflicts; any other failed finding, including the locally
+    # recomputed standards.reference_summary, is a local source-verification failure.
+    def contradiction_check(check_id: str, reason_code: str) -> bool:
+        return (
+            check_id.startswith("triangulation.")
+            or (
+                check_id == "ingest.payload_anchor.committed_receipt"
+                and reason_code in INGEST_ANCHOR_CONTRADICTION_CODES
+            )
+        ) or (
             report.get("kind") == "independent_standards"
             and (
                 check_id.startswith("standards.reference.")
@@ -726,8 +743,8 @@ def _decide(
             )
         )
 
-    failed_check_ids = _failed_check_ids(core)
-    if any(contradiction_check(check_id) for check_id in failed_check_ids):
+    failed_findings = _failed_findings(core)
+    if any(contradiction_check(check, reason) for check, reason in failed_findings):
         requirements.append(
             _outcome(
                 "verification.conflict",
@@ -735,7 +752,7 @@ def _decide(
                 "POLICY_VERIFICATION_CONFLICT",
             )
         )
-    if any(not contradiction_check(check_id) for check_id in failed_check_ids):
+    if any(not contradiction_check(check, reason) for check, reason in failed_findings):
         requirements.append(
             _outcome(
                 "verification.source",

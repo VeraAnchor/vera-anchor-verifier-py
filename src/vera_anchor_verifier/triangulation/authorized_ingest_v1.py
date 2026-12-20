@@ -29,10 +29,12 @@ from ..resolvers.core_anchor_request_v1 import (
     resolve_authorized_anchor_request_v1,
 )
 from ..resolvers.core_authorized_v1 import (
+    HEDERA_TRANSACTION_ID_RE,
     AuthorizedHcsEvidenceStatusV1,
     AuthorizedHcsEvidenceV1Request,
     AuthorizedHcsEvidenceV1Result,
 )
+from ..resolvers.hedera_mirror_v1 import check_hedera_mirror_v1_config
 from ..verification.source_intent_v1 import verify_ingest_v1_with_intent
 from .authorized_hcs_v1 import (
     AuthorizedHcsTriangulationV1Input,
@@ -485,6 +487,7 @@ def _checked_reference(reference: object) -> tuple[str | None, str | None]:
         not transaction
         or _js_length(transaction) > _MAX_REFERENCE_LENGTH
         or transaction.strip() != transaction
+        or HEDERA_TRANSACTION_ID_RE.fullmatch(transaction) is None
     ):
         raise TypeError(
             "Authorized Ingest triangulation requires exactly one bounded HCS reference"
@@ -553,14 +556,19 @@ async def triangulate_authorized_ingest_v1(
 
     subject, network = _checked_subject(input["intent"])
     anchor_id, proof_date = _checked_anchor_request(input.get("anchor_request"))
+    # Caller input and configuration are checked before any request.
+    caller_reference = (
+        _checked_reference(input["hcs_reference"]) if "hcs_reference" in input else None
+    )
+    check_hedera_mirror_v1_config(config.mirror, network)
     anchor = await resolve_authorized_anchor_request_v1(
         config.core,
         AuthorizedAnchorRequestV1Request(network=network, id=anchor_id, proof_date=proof_date),
     )
     row = anchor.anchor_request if anchor.status == "resolved" else None
     reference: tuple[str | None, str | None] | None
-    if "hcs_reference" in input:
-        reference = _checked_reference(input["hcs_reference"])
+    if caller_reference is not None:
+        reference = caller_reference
     elif row is not None and row.hcs_transaction_id:
         reference = (None, row.hcs_transaction_id)
     elif row is not None and row.hcs_message_id:
@@ -589,8 +597,8 @@ async def triangulate_authorized_ingest_v1(
     # anchor envelope.
     payload = row.payload_json if row is not None and row.payload_json_present else None
     profiled = parse_authorized_ingest_receipt_v1(payload, network)
-    # A committed receipt that cannot be parsed is a source failure, reported by the
-    # payload-anchor checks.
+    # A committed receipt that cannot be parsed is unusable evidence, reported by the
+    # payload-anchor checks as indeterminate.
     parsed = (
         _receipt_result("unavailable", "AUTHORIZED_INGEST_RECEIPT_INVALID")
         if profiled.status == "invalid"

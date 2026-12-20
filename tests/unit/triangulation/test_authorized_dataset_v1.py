@@ -567,10 +567,11 @@ def test_malformed_claimed_registry_event_fails_closed(
         )
     )
 
-    assert result.consistency == "conflict"
+    # A malformed event is unusable evidence: unestablished, never a contradiction.
+    assert result.consistency == "incomplete"
     assert (
         result.resolution.dataset_registry_event
-        == "invalid"
+        == "unavailable"
     )
 
     finding = next(
@@ -583,7 +584,7 @@ def test_malformed_claimed_registry_event_fails_closed(
         )
     )
 
-    assert finding.outcome == "fail"
+    assert finding.outcome == "indeterminate"
     assert (
         finding.reason_code
         == "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID"

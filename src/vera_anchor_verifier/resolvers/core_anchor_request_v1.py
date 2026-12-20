@@ -24,6 +24,7 @@ from ..auth.auth_provider_v1 import (
 )
 from ..contracts import HederaNetwork
 from .core_authorized_v1 import (
+    HEDERA_TRANSACTION_ID_RE,
     CoreAuthorizedFetchResponseV1,
     CoreAuthorizedV1Config,
     _AuthorizedCoreReadFailure,
@@ -36,6 +37,7 @@ from .core_authorized_v1 import (
     _read_bounded,
     _read_json_bounded,
     _trim,
+    _utf8_bytes,
 )
 
 _UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -161,22 +163,46 @@ def _payload_bytes(value: object) -> int | None:
     return number
 
 
+#: Well-formed rows that contradict the requested record. Every other failure leaves
+#: the evidence unavailable.
+_CONTRADICTION_CODES = frozenset(
+    {"CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH", "CORE_ANCHOR_REQUEST_NETWORK_MISMATCH"}
+)
+#: Body-read codes of the shared Core reader, renamed for this resolver.
+_READ_CODES = {
+    "CORE_AUTHORIZED_RESPONSE_NOT_JSON": "CORE_ANCHOR_REQUEST_RESPONSE_NOT_JSON",
+    "CORE_AUTHORIZED_RESPONSE_EMPTY": "CORE_ANCHOR_REQUEST_RESPONSE_EMPTY",
+    "CORE_AUTHORIZED_RESPONSE_UNPARSEABLE": "CORE_ANCHOR_REQUEST_RESPONSE_UNPARSEABLE",
+    "CORE_AUTHORIZED_REQUEST_TIMEOUT": "CORE_ANCHOR_REQUEST_TIMEOUT",
+    "CORE_AUTHORIZED_REQUEST_UNAVAILABLE": "CORE_ANCHOR_REQUEST_UNAVAILABLE",
+}
+
+
 def _validate(body: object, request: AuthorizedAnchorRequestV1Request) -> AuthorizedAnchorRequestV1:
     outer = _record(body)
     if outer.get("ok") is not True:
         raise _fail()
     row = _record(outer.get("result"))
+    # Core withholds these from a reader who may not see the row: the evidence is unavailable.
+    if row.get("id") is None or row.get("anchor_hash") is None:
+        raise _AnchorReadFailure("CORE_ANCHOR_REQUEST_EVIDENCE_WITHHELD")
     row_id = _text(row.get("id"), 64).lower()
-    if row_id != request.id or _proof_date(row.get("proof_date")) != request.proof_date:
-        raise _AnchorReadFailure("CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH")
-    if row.get("hedera_network") != request.network:
-        raise _AnchorReadFailure("CORE_ANCHOR_REQUEST_NETWORK_MISMATCH")
+    proof_date = _proof_date(row.get("proof_date"))
+    if row.get("hedera_network") not in ("mainnet", "testnet"):
+        raise _fail()
     anchor_hash = _nullable_hash(row.get("anchor_hash"))
     if anchor_hash is None:
         raise _fail()
     payload_bytes = _payload_bytes(row.get("payload_bytes"))
+    transaction_id = _nullable_text(row.get("hcs_transaction_id"), 256)
+    if transaction_id is not None and HEDERA_TRANSACTION_ID_RE.fullmatch(transaction_id) is None:
+        raise _fail()
+    # The authorized HCS read bounds a message id at 256 UTF-8 bytes.
+    message_id = _nullable_text(row.get("hcs_message_id"), 256)
+    if message_id is not None and _utf8_bytes(message_id) > 256:
+        raise _fail()
     has_payload = "payload_json" in row
-    return AuthorizedAnchorRequestV1(
+    validated = AuthorizedAnchorRequestV1(
         id=row_id,
         proof_date=request.proof_date,
         hedera_network=request.network,
@@ -189,11 +215,17 @@ def _validate(body: object, request: AuthorizedAnchorRequestV1Request) -> Author
         leaf_id=_nullable_text(row.get("leaf_id"), 64),
         leaf_hash=_nullable_hash(row.get("leaf_hash")),
         hcs_topic_id=_nullable_text(row.get("hcs_topic_id"), 64),
-        hcs_transaction_id=_nullable_text(row.get("hcs_transaction_id"), 256),
-        hcs_message_id=_nullable_text(row.get("hcs_message_id"), 256),
+        hcs_transaction_id=transaction_id,
+        hcs_message_id=message_id,
         payload_json_present=has_payload and row.get("payload_json") is not None,
         payload_json=row.get("payload_json") if has_payload else None,
     )
+    # Compared only after the whole row is known to be well-formed.
+    if row_id != request.id or proof_date != request.proof_date:
+        raise _AnchorReadFailure("CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH")
+    if row.get("hedera_network") != request.network:
+        raise _AnchorReadFailure("CORE_ANCHOR_REQUEST_NETWORK_MISMATCH")
+    return validated
 
 
 def _failure(
@@ -292,6 +324,7 @@ async def resolve_authorized_anchor_request_v1(
 
     if not 200 <= response.status < 300:
         mapped = _http_failure(response.status)
+        # Core rejected the read: not evidence about the record.
         return _failure(
             mapped.status,
             "CORE_ANCHOR_REQUEST_NOT_FOUND"
@@ -303,7 +336,10 @@ async def resolve_authorized_anchor_request_v1(
         return AuthorizedAnchorRequestV1Result(
             status="resolved", reason_code=None, anchor_request=_validate(parsed, request)
         )
-    except (_AnchorReadFailure, _AuthorizedCoreReadFailure) as exc:
-        return _failure("invalid", exc.code)
-    except Exception:
-        return _failure("invalid", "CORE_ANCHOR_REQUEST_RESPONSE_INVALID")
+    except Exception as exc:
+        code = (
+            _READ_CODES.get(exc.code, exc.code)
+            if isinstance(exc, (_AnchorReadFailure, _AuthorizedCoreReadFailure))
+            else "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"
+        )
+        return _failure("invalid" if code in _CONTRADICTION_CODES else "unavailable", code)
