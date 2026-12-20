@@ -262,14 +262,30 @@ def _compare_facts(
     return ("pass", None) if matches else ("fail", "FACT_MISMATCH")
 
 
+#: Reason codes of a well-formed Core anchor request row that contradicts the requested record.
+INGEST_ANCHOR_CONTRADICTION_CODES = frozenset(
+    {"CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH", "CORE_ANCHOR_REQUEST_NETWORK_MISMATCH"}
+)
+
+
+def _anchor_contradiction(finding: VerificationFinding) -> bool:
+    return (
+        finding.check_id == "ingest.payload_anchor.committed_receipt"
+        and (finding.reason_code or "") in INGEST_ANCHOR_CONTRADICTION_CODES
+    )
+
+
 def is_contradiction_finding_v1(finding: VerificationFinding) -> bool:
-    """Failed triangulation findings record contradictions between independent observations."""
-    return finding.outcome == "fail" and finding.check_id.startswith("triangulation.")
+    """Failed triangulation findings record contradictions between independent observations,
+    as does a failed committed-receipt check whose Core anchor row contradicts the record."""
+    return finding.outcome == "fail" and (
+        finding.check_id.startswith("triangulation.") or _anchor_contradiction(finding)
+    )
 
 
 def is_source_failure_finding_v1(finding: VerificationFinding) -> bool:
     """Any other failed finding is a local source-verification failure."""
-    return finding.outcome == "fail" and not finding.check_id.startswith("triangulation.")
+    return finding.outcome == "fail" and not is_contradiction_finding_v1(finding)
 
 
 def _aggregate(

@@ -27,9 +27,11 @@ from ..resolvers.authorized_observation_v1 import (
     resolve_authorized_hcs_observations_v1,
 )
 from ..resolvers.core_authorized_v1 import (
+    HEDERA_TRANSACTION_ID_RE,
     AuthorizedHcsEvidenceStatusV1,
     AuthorizedHcsEvidenceV1Request,
 )
+from ..resolvers.hedera_mirror_v1 import check_hedera_mirror_v1_config
 from ..verification.source_intent_v1 import verify_dataset_v1_with_intent
 from .authorized_hcs_v1 import (
     AuthorizedHcsTriangulationV1Input,
@@ -246,6 +248,7 @@ def _checked_reference(reference: object) -> tuple[str | None, str | None]:
         not transaction
         or _js_length(transaction) > _MAX_REFERENCE_LENGTH
         or transaction.strip() != transaction
+        or HEDERA_TRANSACTION_ID_RE.fullmatch(transaction) is None
     ):
         raise TypeError(
             "Authorized Dataset triangulation requires exactly one bounded HCS reference"
@@ -292,6 +295,7 @@ async def triangulate_authorized_dataset_v1(
     """Triangulate local Dataset commitments with authorized registry evidence."""
     subject, network = _checked_subject(input["intent"])
     message_id, transaction_id = _checked_reference(input["hcs_reference"])
+    check_hedera_mirror_v1_config(config.mirror, network)
     source = _source_report_with_subject_fact(await _verify_source(input))
 
     resolution = await resolve_authorized_hcs_observations_v1(

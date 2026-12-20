@@ -8,6 +8,7 @@ from typing import Literal, cast
 
 from ..contracts import EvidenceConsistency, VerificationOutcome, VerificationReport
 from ..crypto.sha3 import sha3_512_hex
+from ..triangulation.compare_v1 import INGEST_ANCHOR_CONTRADICTION_CODES
 from ..triangulation.resolution_contradiction_v1 import (
     authorized_resolution_contradiction_v1,
     execution_mirror_contradiction_v1,
@@ -756,22 +757,88 @@ def _relationships(
     return entries
 
 
-# A failed triangulation.* finding records a contradiction between independent
-# observations; any other failed finding is a local source-check failure.
-def _failed_check_ids(core: Row) -> list[str]:
-    return [
-        cast(str, _object(value, "finding").get("check_id"))
-        for value in _array(core["findings"], "findings", 512)
-        if _object(value, "finding").get("outcome") == "fail"
-    ]
+#: Failed findings that earlier releases recorded for malformed or unavailable evidence.
+#: This release reports the same reason codes as indeterminate. Saved reports that carry
+#: them stay valid, but these findings are neither a contradiction nor a source failure.
+_UNUSABLE_EVIDENCE_FAILURES: dict[str, frozenset[str]] = {
+    "triangulation.authorized_dataset.registry_event_profile": frozenset(
+        {
+            "AUTHORIZED_DATASET_PAYLOAD_INVALID",
+            "AUTHORIZED_DATASET_NETWORK_INVALID",
+            "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID",
+        }
+    ),
+    # Releases before 0.5.0 recorded a receipt that does not parse as ``invalid``.
+    "triangulation.authorized_ingest.receipt_profile": frozenset(
+        {"AUTHORIZED_INGEST_RECEIPT_INVALID"}
+    ),
+    "ingest.payload_anchor.committed_receipt": frozenset(
+        {
+            "CORE_ANCHOR_REQUEST_RESPONSE_INVALID",
+            "CORE_AUTHORIZED_RESPONSE_INVALID",
+            "CORE_AUTHORIZED_RESPONSE_TOO_LARGE",
+            "CORE_AUTHORIZED_REQUEST_REJECTED",
+            "INGEST_COMMITTED_RECEIPT_MISSING",
+            "INGEST_COMMITTED_RECEIPT_INVALID",
+        }
+    ),
+}
 
 
+def _failed_findings(core: Row) -> list[tuple[str, str]]:
+    """(check_id, reason_code) of every failed finding."""
+    out: list[tuple[str, str]] = []
+    for value in _array(core["findings"], "findings", 512):
+        row = _object(value, "finding")
+        if row.get("outcome") == "fail":
+            reason = row.get("reason_code")
+            out.append((cast(str, row.get("check_id")), reason if isinstance(reason, str) else ""))
+    return out
+
+
+def is_unusable_evidence_failure_v1(check_id: str, reason_code: str | None) -> bool:
+    """Internal: a saved failed finding that this release reads as unusable evidence."""
+    return (reason_code or "") in _UNUSABLE_EVIDENCE_FAILURES.get(check_id, frozenset())
+
+
+def _contradicts(check_id: str, reason_code: str) -> bool:
+    return check_id.startswith("triangulation.") or (
+        check_id == "ingest.payload_anchor.committed_receipt"
+        and reason_code in INGEST_ANCHOR_CONTRADICTION_CODES
+    )
+
+
+# The current rule: a failed triangulation.* finding (or a contradicting Core anchor
+# row) records a contradiction; any other failed finding is a local source-check failure.
 def _contradiction_finding(core: Row) -> bool:
-    return any(check_id.startswith("triangulation.") for check_id in _failed_check_ids(core))
+    return any(
+        _contradicts(check, reason) and not is_unusable_evidence_failure_v1(check, reason)
+        for check, reason in _failed_findings(core)
+    )
 
 
 def _source_failure_finding(core: Row) -> bool:
-    return any(not check_id.startswith("triangulation.") for check_id in _failed_check_ids(core))
+    return any(
+        not _contradicts(check, reason) and not is_unusable_evidence_failure_v1(check, reason)
+        for check, reason in _failed_findings(core)
+    )
+
+
+def _legacy_finding_rule(core: Row) -> bool:
+    """Whether the report carries a failure that only an earlier rule counted."""
+    return any(
+        is_unusable_evidence_failure_v1(check, reason)
+        or (_contradicts(check, reason) and not check.startswith("triangulation."))
+        for check, reason in _failed_findings(core)
+    )
+
+
+def _source_failed_under_earlier_rule(core: Row) -> bool:
+    """The 0.4.0 rule: only a failed triangulation.* finding is a contradiction."""
+    failed = [check for check, _reason in _failed_findings(core)]
+    return not any(check.startswith("triangulation.") for check in failed) and any(
+        not check.startswith("triangulation.") for check in failed
+    )
 
 
 def _source_not_established(core: Row) -> bool:
@@ -792,15 +859,19 @@ def _current_triangulation_aggregate(
 ) -> str:
     """The aggregate the current rules give a public or execution report.
 
-    It differs from the recorded label only in the stricter direction: a
-    contradiction is conflict, a source failure is source_failed, and consistent
-    with a required source check present but not established is incomplete.
+    A contradiction is conflict, a source failure is source_failed, consistent with
+    a required source check present but not established is incomplete, and a
+    conflict label that rests only on malformed or unavailable evidence is incomplete.
     """
     statuses = [_object(row, "relationship").get("status") for row in relationships]
     if contradiction or "conflict" in statuses or _contradiction_finding(core):
         return "conflict"
     if _source_failure_finding(core):
         return "source_failed"
+    # A conflict label with no contradiction under the current rule rests on malformed
+    # or unavailable evidence: it is read as incomplete.
+    if recorded == "conflict":
+        return "incomplete"
     if recorded == "consistent" and _source_not_established(core):
         return "incomplete"
     return recorded
@@ -830,9 +901,13 @@ def _consistency(
             _object(relationship, "relationship").get("status") == "conflict"
             for relationship in relationships
         )
-        or _contradiction_finding(core)
-        or not _source_failure_finding(core)
+        or (
+            (_contradiction_finding(core) or not _source_failure_finding(core))
+            and not _source_failed_under_earlier_rule(core)
+        )
     ):
+        # A saved source_failed label stays valid when the current or the earlier rule
+        # supports it.
         raise TypeError("Inconsistent source failure aggregate")
 
     if state == "consistent" and (
@@ -1246,10 +1321,8 @@ def _authorized_context(
         _object(relationship, "relationship").get("status") == "conflict"
         for relationship in relationships
     )
-    resolution_conflict = (
-        mirror_status == "conflict"
-        or profile_status in ("invalid", "conflict")
-    )
+    # Mirror and profile ``invalid`` were only ever recorded for malformed input.
+    resolution_conflict = mirror_status == "conflict" or profile_status == "conflict"
     complete = (
         core_status == "resolved"
         and mirror_status == "resolved"
@@ -1260,8 +1333,8 @@ def _authorized_context(
         )
         and (anchored is None or anchored[1])
     )
-    # An invalid Core or Mirror resolution is a contradiction since 0.4.0; the label
-    # the earlier rule gave it stays accepted, read as conflict.
+    # An invalid authorized Core read is a contradiction; the label an earlier rule gave
+    # it stays accepted, read as conflict.
     invalid_resolution = authorized_resolution_contradiction_v1(resolution, profile_status)
     # Contradiction outranks a source failure, which outranks unavailable evidence.
     accepted: set[str]
@@ -1283,6 +1356,12 @@ def _authorized_context(
 
     if invalid_resolution:
         accepted.add("conflict")
+
+    # Earlier releases labelled a Mirror or profile ``invalid`` resolution, a failed check
+    # on unusable evidence, or (before the anchor-row rule) a contradicting anchor row
+    # conflict or source_failed. Those labels stay accepted.
+    if mirror_status == "invalid" or profile_status == "invalid" or _legacy_finding_rule(core):
+        accepted.update({"conflict", "source_failed"})
 
     if state not in accepted:
         raise TypeError(f"Inconsistent authorized {label} aggregate")

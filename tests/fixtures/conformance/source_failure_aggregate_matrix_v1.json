@@ -310,125 +310,516 @@
     }
   ],
   "execution_source_failed_checks": ["intent.program", "profile.program_scope"],
-  "invalid_resolution_description": "An invalid resolution (a public record, publication disclosure or authorized Core read that cannot describe the requested evidence, or a malformed transaction reference in the evidence's Mirror locator) contradicts the evidence. A malformed Mirror response is not an invalid resolution; see mirror_response_cells. Each cell is driven through the SDK's triangulation with the named resolution invalid and every other source as in the corroborated baseline; source pass or mismatch is the local source result. The aggregate is conflict in the triangulation result, the builder, validation's current interpretation and policy, with or without a source failure; a source failure is still reported. earlier_label is the aggregate the earlier rule gave the same result: a report saved with it stays valid, is read as conflict (legacy_rule_applied) and is denied with the same evidence reason code, but the builder no longer accepts it.",
+  "invalid_resolution_description": "Each cell names a resolution that earlier releases reported as invalid, driven through the SDK's triangulation with every other source as in the corroborated baseline; source pass or mismatch is the local source result. Only well-formed evidence that contradicts the request is a contradiction (response contradicting: an authorized Core read for another locator stays invalid and makes the aggregate conflict). A malformed or unusable response (response malformed) is now unavailable: the aggregate is incomplete, or source_failed with a local source failure, never conflict, and policy leaves the evidence unresolved or reports the source failure. saved_invalid_reports are reports saved with the resolution recorded as invalid and the given aggregate: they stay valid, with current as given. A saved Mirror invalid was only ever recorded for malformed input, so it is read under the current rule; a saved public record, publication disclosure or authorized Core invalid does not record why, so it stays conflict.",
   "invalid_resolution_axes": {
-    "public_triangulation": ["public_record", "publication_disclosure", "hedera_mirror"],
-    "authorized_dataset_triangulation": ["authorized_core", "hedera_mirror"],
-    "authorized_ingest_triangulation": ["authorized_core", "hedera_mirror"],
-    "source": ["pass", "mismatch"]
+    "public_triangulation": [
+      "public_record",
+      "publication_disclosure",
+      "hedera_mirror"
+    ],
+    "authorized_dataset_triangulation": [
+      "authorized_core",
+      "hedera_mirror"
+    ],
+    "authorized_ingest_triangulation": [
+      "authorized_core",
+      "hedera_mirror"
+    ],
+    "response": [
+      "malformed",
+      "contradicting (authorized_core only)"
+    ],
+    "source": [
+      "pass",
+      "mismatch"
+    ]
   },
   "invalid_resolution_cells": [
     {
       "kind": "public_triangulation",
-      "invalid": "public_record",
+      "resolution": "public_record",
+      "response": "malformed",
       "source": "pass",
-      "consistency": "conflict",
-      "earlier_label": "incomplete",
-      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "PUBLIC_DATASET_RESPONSE_INVALID",
+      "consistency": "incomplete",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_INCOMPLETE",
+      "decision": "review",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "public_triangulation",
-      "invalid": "public_record",
+      "resolution": "public_record",
+      "response": "malformed",
       "source": "mismatch",
-      "consistency": "conflict",
-      "earlier_label": "source_failed",
-      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "PUBLIC_DATASET_RESPONSE_INVALID",
+      "consistency": "source_failed",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_SOURCE_FAILED",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "public_triangulation",
-      "invalid": "publication_disclosure",
+      "resolution": "publication_disclosure",
+      "response": "malformed",
       "source": "pass",
-      "consistency": "conflict",
-      "earlier_label": "incomplete",
-      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "PUBLICATION_RECEIPT_INVALID",
+      "consistency": "incomplete",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_INCOMPLETE",
+      "decision": "review",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "public_triangulation",
-      "invalid": "publication_disclosure",
+      "resolution": "publication_disclosure",
+      "response": "malformed",
       "source": "mismatch",
-      "consistency": "conflict",
-      "earlier_label": "source_failed",
-      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "PUBLICATION_RECEIPT_INVALID",
+      "consistency": "source_failed",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_SOURCE_FAILED",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "public_triangulation",
-      "invalid": "hedera_mirror",
+      "resolution": "hedera_mirror",
+      "response": "malformed",
       "source": "pass",
-      "consistency": "conflict",
-      "earlier_label": "incomplete",
-      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "MIRROR_REFERENCE_INVALID",
+      "consistency": "incomplete",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_INCOMPLETE",
+      "decision": "review",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "incomplete",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_INCOMPLETE",
+          "decision": "review"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "incomplete",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_INCOMPLETE",
+          "decision": "review"
+        }
+      ]
     },
     {
       "kind": "public_triangulation",
-      "invalid": "hedera_mirror",
+      "resolution": "hedera_mirror",
+      "response": "malformed",
       "source": "mismatch",
-      "consistency": "conflict",
-      "earlier_label": "source_failed",
-      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "MIRROR_REFERENCE_INVALID",
+      "consistency": "source_failed",
+      "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_SOURCE_FAILED",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "source_failed",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_SOURCE_FAILED",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "source_failed",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_PUBLIC_EVIDENCE_SOURCE_FAILED",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "authorized_dataset_triangulation",
-      "invalid": "authorized_core",
+      "resolution": "authorized_core",
+      "response": "malformed",
       "source": "pass",
-      "consistency": "conflict",
-      "earlier_label": "incomplete",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "CORE_AUTHORIZED_REQUEST_REJECTED",
+      "consistency": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+      "decision": "review",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "authorized_dataset_triangulation",
-      "invalid": "authorized_core",
+      "resolution": "authorized_core",
+      "response": "malformed",
       "source": "mismatch",
-      "consistency": "conflict",
-      "earlier_label": "source_failed",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "CORE_AUTHORIZED_REQUEST_REJECTED",
+      "consistency": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "authorized_dataset_triangulation",
-      "invalid": "hedera_mirror",
+      "resolution": "authorized_core",
+      "response": "contradicting",
       "source": "pass",
+      "status": "invalid",
+      "reason_code": "CORE_AUTHORIZED_LOCATOR_MISMATCH",
       "consistency": "conflict",
-      "earlier_label": "incomplete",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "authorized_dataset_triangulation",
-      "invalid": "hedera_mirror",
+      "resolution": "authorized_core",
+      "response": "contradicting",
       "source": "mismatch",
+      "status": "invalid",
+      "reason_code": "CORE_AUTHORIZED_LOCATOR_MISMATCH",
       "consistency": "conflict",
-      "earlier_label": "source_failed",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
-      "kind": "authorized_ingest_triangulation",
-      "invalid": "authorized_core",
+      "kind": "authorized_dataset_triangulation",
+      "resolution": "hedera_mirror",
+      "response": "malformed",
       "source": "pass",
-      "consistency": "conflict",
-      "earlier_label": "incomplete",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "MIRROR_REFERENCE_INVALID",
+      "consistency": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+      "decision": "review",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "incomplete",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+          "decision": "review"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "incomplete",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+          "decision": "review"
+        }
+      ]
     },
     {
-      "kind": "authorized_ingest_triangulation",
-      "invalid": "authorized_core",
+      "kind": "authorized_dataset_triangulation",
+      "resolution": "hedera_mirror",
+      "response": "malformed",
       "source": "mismatch",
-      "consistency": "conflict",
-      "earlier_label": "source_failed",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "MIRROR_REFERENCE_INVALID",
+      "consistency": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "source_failed",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "source_failed",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "authorized_ingest_triangulation",
-      "invalid": "hedera_mirror",
+      "resolution": "authorized_core",
+      "response": "malformed",
       "source": "pass",
-      "consistency": "conflict",
-      "earlier_label": "incomplete",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "status": "unavailable",
+      "reason_code": "CORE_AUTHORIZED_REQUEST_REJECTED",
+      "consistency": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+      "decision": "review",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
     },
     {
       "kind": "authorized_ingest_triangulation",
-      "invalid": "hedera_mirror",
+      "resolution": "authorized_core",
+      "response": "malformed",
       "source": "mismatch",
+      "status": "unavailable",
+      "reason_code": "CORE_AUTHORIZED_REQUEST_REJECTED",
+      "consistency": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "resolution": "authorized_core",
+      "response": "contradicting",
+      "source": "pass",
+      "status": "invalid",
+      "reason_code": "CORE_AUTHORIZED_LOCATOR_MISMATCH",
       "consistency": "conflict",
-      "earlier_label": "source_failed",
-      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT"
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "resolution": "authorized_core",
+      "response": "contradicting",
+      "source": "mismatch",
+      "status": "invalid",
+      "reason_code": "CORE_AUTHORIZED_LOCATOR_MISMATCH",
+      "consistency": "conflict",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "conflict",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "conflict",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_CONFLICT",
+          "decision": "deny"
+        }
+      ]
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "resolution": "hedera_mirror",
+      "response": "malformed",
+      "source": "pass",
+      "status": "unavailable",
+      "reason_code": "MIRROR_REFERENCE_INVALID",
+      "consistency": "incomplete",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+      "decision": "review",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "incomplete",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+          "decision": "review"
+        },
+        {
+          "consistency": "incomplete",
+          "current": "incomplete",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_INCOMPLETE",
+          "decision": "review"
+        }
+      ]
+    },
+    {
+      "kind": "authorized_ingest_triangulation",
+      "resolution": "hedera_mirror",
+      "response": "malformed",
+      "source": "mismatch",
+      "status": "unavailable",
+      "reason_code": "MIRROR_REFERENCE_INVALID",
+      "consistency": "source_failed",
+      "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+      "decision": "deny",
+      "saved_invalid_reports": [
+        {
+          "consistency": "conflict",
+          "current": "source_failed",
+          "legacy_rule_applied": true,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+          "decision": "deny"
+        },
+        {
+          "consistency": "source_failed",
+          "current": "source_failed",
+          "legacy_rule_applied": false,
+          "policy_reason_code": "POLICY_AUTHORIZED_EVIDENCE_SOURCE_FAILED",
+          "decision": "deny"
+        }
+      ]
     }
   ],
   "mirror_response_description": "Hedera Mirror responses driven through each SDK's real Mirror resolver with mocked HTTP responses, then through triangulation, the report builder, validation and policy. Well-formed Mirror data that contradicts the evidence is a contradiction: the aggregate is conflict and policy denies it with the evidence conflict code. A malformed, unparseable, empty or error response leaves the evidence unestablished: the aggregate is incomplete, or source_failed with a source failure, never conflict, and policy names no conflict code. The public, authorized Dataset and authorized Ingest kinds use the message resolver, which reports a malformed response as unavailable; the execution kind uses the execution resolver, which reports it as invalid. Only the named response is mutated; every other source is as in the corroborated baseline.",

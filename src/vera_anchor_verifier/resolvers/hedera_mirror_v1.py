@@ -490,17 +490,37 @@ def _invalid_json_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON constant: {value}")
 
 
-async def _read(
-    config: HederaMirrorV1Config,
-    network: HederaNetwork,
-    path: str,
-) -> dict[str, object] | None:
+def _request_bounds(config: HederaMirrorV1Config) -> tuple[int, int]:
     timeout = _safe_bound(config.timeout_ms, minimum=250, maximum=15_000)
     maximum = _safe_bound(
         config.max_response_bytes,
         minimum=1024,
         maximum=_MAX_RESPONSE_BYTES,
     )
+    return timeout, maximum
+
+
+def check_hedera_mirror_v1_config(
+    config: HederaMirrorV1Config | Literal[False] | None,
+    network: HederaNetwork,
+) -> None:
+    """Validate caller Mirror configuration before any request is made.
+
+    An invalid configuration is a caller error (``TypeError``), never a verification result.
+    """
+    if config is False:
+        return
+    value = config if config is not None else HederaMirrorV1Config()
+    _request_bounds(value)
+    _mirror_base(value, network)
+
+
+async def _read(
+    config: HederaMirrorV1Config,
+    network: HederaNetwork,
+    path: str,
+) -> dict[str, object] | None:
+    timeout, maximum = _request_bounds(config)
     base = _mirror_base(config, network)
     endpoint = f"{base}/{path}"
     base_url = urlsplit(base)
@@ -683,7 +703,31 @@ async def resolve_hedera_message_v1(
     locator: HederaMessageLocatorV1,
     subject: VerificationSubject,
 ) -> HederaMessageObservationV1:
-    """Resolve and independently hash an explicitly scoped HCS message."""
+    """Resolve and independently hash an explicitly scoped HCS message.
+
+    A caller-supplied transaction id that is not a Hedera transaction id, and an
+    invalid Mirror configuration, raise ``TypeError`` before any request is made.
+    """
+    # A caller-supplied transaction id must be well-formed; absent means not requested.
+    caller_transaction_id: object = None if locator is None else locator.transaction_id
+    if caller_transaction_id is not None:
+        if not isinstance(caller_transaction_id, str):
+            raise TypeError("Invalid Hedera transaction identifier")
+        _transaction_id(caller_transaction_id)
+    if locator is not None and locator.hedera_network in ("mainnet", "testnet"):
+        check_hedera_mirror_v1_config(config, locator.hedera_network)
+    return await observe_hedera_message_v1(config, locator, subject)
+
+
+async def observe_hedera_message_v1(
+    config: HederaMirrorV1Config,
+    locator: HederaMessageLocatorV1,
+    subject: VerificationSubject,
+) -> HederaMessageObservationV1:
+    """Observe a message whose locator came from Core or Explorer evidence.
+
+    A malformed transaction id in that evidence leaves it unavailable.
+    """
     if not _valid_locator(locator, subject):
         return _output("unavailable", "MIRROR_MESSAGE_LOCATOR_UNAVAILABLE")
 
@@ -703,7 +747,10 @@ async def resolve_hedera_message_v1(
         transaction_consensus: str | None = None
 
         if locator.transaction_id:
-            transaction = _transaction_id(locator.transaction_id)
+            try:
+                transaction = _transaction_id(locator.transaction_id)
+            except TypeError:
+                raise _MirrorReadFailure("MIRROR_REFERENCE_INVALID") from None
             transaction_path = re.sub(r"@(\d+)\.", r"-\1-", transaction, count=1)
             transaction_reply = await _read(
                 config,
@@ -805,8 +852,6 @@ async def resolve_hedera_message_v1(
         return _output("unavailable", exc.code)
     except _MirrorContradiction as exc:
         return _output("conflict", exc.code)
-    except TypeError:
-        return _output("invalid", "MIRROR_REFERENCE_INVALID")
 
 
 async def resolve_hedera_publication_v1(
@@ -818,7 +863,9 @@ async def resolve_hedera_publication_v1(
     if publication is None:
         return _output("unavailable", "MIRROR_MESSAGE_LOCATOR_UNAVAILABLE")
 
-    return await resolve_hedera_message_v1(
+    if publication.hedera_network in ("mainnet", "testnet"):
+        check_hedera_mirror_v1_config(config, publication.hedera_network)
+    return await observe_hedera_message_v1(
         config,
         HederaMessageLocatorV1(
             hedera_network=publication.hedera_network,

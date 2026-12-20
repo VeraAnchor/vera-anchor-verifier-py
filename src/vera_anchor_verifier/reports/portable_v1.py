@@ -78,7 +78,6 @@ _AUTHORIZED_CORE_STATUSES = {
 _AUTHORIZED_MIRROR_STATUSES = {
     "resolved",
     "unavailable",
-    "invalid",
     "conflict",
     "not_requested",
     "not_resolved",
@@ -88,7 +87,6 @@ _AUTHORIZED_PROFILE_STATUSES = {
     "resolved",
     "unavailable",
     "unsupported",
-    "invalid",
     "conflict",
 }
 _EXECUTION_RESOLUTION_STATUSES = {
@@ -538,6 +536,14 @@ def _public_context(
         raise TypeError("Incomplete triangulation cannot be consistent")
     if state == "source_failed":
         _require_source_failure(result.report, result.relationships)
+    # This release reports malformed public, publication or Mirror responses as
+    # unavailable; an ``invalid`` resolution is accepted only from saved reports.
+    if "invalid" in (
+        result.resolution.public_record,
+        result.resolution.publication_disclosure,
+        result.resolution.hedera_mirror,
+    ):
+        raise TypeError("Invalid public resolution")
     relationships = _relationship_context(
         result.report,
         result.relationships,

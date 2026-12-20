@@ -191,7 +191,7 @@ def test_dataset_identity_unavailable_and_conflict_are_distinct() -> None:
     )
 
 
-def test_dataset_network_mismatch_is_invalid() -> None:
+def test_dataset_network_mismatch_is_a_conflict() -> None:
     result = run(
         resolve_explorer_dataset_v1(
             config(
@@ -211,8 +211,8 @@ def test_dataset_network_mismatch_is_invalid() -> None:
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
-        "PUBLIC_DATASET_RESPONSE_INVALID",
+        "conflict",
+        "PUBLIC_NETWORK_MISMATCH",
     )
 
 
@@ -440,7 +440,7 @@ def test_missing_publication_is_resolved_with_unavailable_facts() -> None:
         },
     ],
 )
-def test_malformed_merkle_records_are_invalid(
+def test_malformed_merkle_records_are_unavailable(
     row: dict[str, object],
 ) -> None:
     result = run(
@@ -457,7 +457,7 @@ def test_malformed_merkle_records_are_invalid(
         result.status,
         result.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "PUBLIC_MERKLE_RESPONSE_INVALID",
     )
 

@@ -137,14 +137,18 @@ Only a `mirror_bound` id is used to check a held receipt's transaction reference
 
 `proof_date` must be the exact requested date. The verifier accepts only `YYYY-MM-DD`,
 `YYYY-MM-DDT00:00:00Z` or `YYYY-MM-DDT00:00:00.000Z` for that date. Any other time, offset or
-format is invalid, and a UTC midnight on another date is a locator mismatch; the nearest midnight
+format makes the row malformed (unavailable evidence), and a UTC midnight on another date is a
+locator mismatch; the nearest midnight
 is never accepted. Core stores `proof_date` as a SQL `DATE`, which its database driver turns into
 local midnight. On a Core server whose time zone is not UTC the response can therefore carry a
 shifted timestamp, which the verifier rejects rather than reinterprets.
 
 A contradiction in any of these is a `triangulation.ingest_payload_anchor.*` failure and makes the
-aggregate `conflict`. A committed receipt that Core cannot serve or that does not parse is a source
-failure (`source_failed`). A stored payload that is JSON but not an object is not computable, and
+aggregate `conflict`, and so does a well-formed anchor request row for another record, proof date
+or network. A committed receipt that Core cannot serve or that does not parse, and an anchor
+request row that is malformed or withholds required fields, are unusable evidence: the
+committed-receipt check is `indeterminate` and the aggregate is `incomplete`, or `source_failed`
+with a local source failure. A stored payload that is JSON but not an object is not computable, and
 unavailable evidence is `incomplete`.
 
 Ledger corroboration records its basis in the report (`payload_anchor.ledger_basis`):

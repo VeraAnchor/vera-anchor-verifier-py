@@ -12,6 +12,7 @@ from ..triangulation.message_observation_v1 import (
     CoreMessageBindingV1Input,
     observe_core_message_binding_v1,
 )
+from .core_authorized_v1 import HEDERA_TRANSACTION_ID_RE
 from .explorer_public_v1 import (
     ExplorerDatasetV1Request,
     ExplorerIngestV1Request,
@@ -26,6 +27,7 @@ from .explorer_transport_v1 import ExplorerPublicTransportV1, read_explorer_publ
 
 _HASH_RE = re.compile(r"^[0-9a-f]{128}$", re.IGNORECASE | re.ASCII)
 _MAX_RECEIPT_BYTES = 128 * 1024
+_TOPIC_RE = re.compile(r"^0\.0\.\d+$", re.ASCII)
 _MAX_SAFE_INTEGER = (1 << 53) - 1
 _SCHEMA = "va:explorer_publication_receipt:v1"
 
@@ -82,6 +84,21 @@ def _record(value: object) -> Mapping[str, object] | None:
     if not isinstance(value, Mapping):
         return None
     return cast(Mapping[str, object], value)
+
+
+def _returned_id(
+    value: object, maximum: int, pattern: re.Pattern[str]
+) -> str | None | Literal[False]:
+    """A returned identifier: None when absent, False when malformed, else the value."""
+    if value is None or value == "":
+        return None
+
+    normalized = _text(value, maximum)
+
+    if normalized is None or pattern.fullmatch(normalized) is None:
+        return False
+
+    return normalized
 
 
 def _text(value: object, maximum: int = 512) -> str | None:
@@ -176,7 +193,9 @@ def _json_truthy(value: object) -> bool:
 def _public_receipt(
     payload: object,
     claim: ExplorerPublicationV1,
-) -> Mapping[str, object] | None:
+) -> Mapping[str, object] | Literal["mismatch"] | None:
+    """The receipt, None when malformed, or "mismatch" for a well-formed receipt of
+    another entity."""
     raw = payload
 
     if isinstance(payload, str):
@@ -210,15 +229,21 @@ def _public_receipt(
 
     if (
         receipt.get("schema") != _SCHEMA or receipt.get("event_type") != "published"
-        or receipt.get("entity_kind") != claim.entity_kind
-        or receipt.get("entity_id") != claim.entity_id
         or receipt.get("visibility") != "public" or isinstance(event_version, bool)
         or event_version != 1
+        or not isinstance(receipt.get("entity_kind"), str)
+        or not isinstance(receipt.get("entity_id"), str)
     ):
         return None
 
     if "proof" in receipt and _record(receipt.get("proof")) is None:
         return None
+
+    if (
+        receipt.get("entity_kind") != claim.entity_kind
+        or receipt.get("entity_id") != claim.entity_id
+    ):
+        return "mismatch"
 
     return receipt
 
@@ -242,7 +267,7 @@ async def _resolve_explorer_publication_v1(
         or not locator.entity_kind
         or (locator.transaction_id is None and locator.message_id is None)
     ):
-        return _result("invalid", "PUBLICATION_REFERENCE_INVALID")
+        return _result("unavailable", "PUBLICATION_REFERENCE_INVALID")
 
     body: dict[str, object] = {
         "hedera_network": locator.hedera_network,
@@ -262,6 +287,9 @@ async def _resolve_explorer_publication_v1(
         post_body=body,
     )
 
+    if read.status == "conflict":
+        return _result("conflict", read.reason_code or "EXPLORER_NETWORK_MISMATCH")
+
     if read.status != "ok":
         return _result(
             "unavailable",
@@ -271,23 +299,29 @@ async def _resolve_explorer_publication_v1(
     response = _record(read.body)
 
     if response is None:
-        return _result("invalid", "PUBLICATION_DECRYPT_RESPONSE_INVALID")
+        return _result("unavailable", "PUBLICATION_DECRYPT_RESPONSE_INVALID")
+
+    if response.get("hedera_network") not in ("mainnet", "testnet"):
+        return _result("unavailable", "PUBLICATION_DECRYPT_RESPONSE_INVALID")
+
+    tx = _record(response.get("tx"))
+    topic = _record(response.get("topic"))
+    returned_transaction = _returned_id(
+        None if tx is None else tx.get("transaction_id"), 256, HEDERA_TRANSACTION_ID_RE
+    )
+    returned_topic = _returned_id(None if topic is None else topic.get("topic_id"), 64, _TOPIC_RE)
+
+    # Only well-formed identifiers are compared; a malformed one leaves the disclosure unavailable.
+    if returned_transaction is False or returned_topic is False:
+        return _result("unavailable", "PUBLICATION_DECRYPT_RESPONSE_INVALID")
 
     if response.get("hedera_network") != locator.hedera_network:
         return _result("conflict", "PUBLICATION_NETWORK_MISMATCH")
 
-    tx = _record(response.get("tx"))
-    topic = _record(response.get("topic"))
-
-    if locator.transaction_id is not None:
-        raw_transaction = None if tx is None else tx.get("transaction_id")
-        returned_transaction = _text(raw_transaction, 256)
-
-        if returned_transaction != locator.transaction_id:
-            return _result(
-                ("conflict" if _json_truthy(raw_transaction) else "invalid"),
-                "PUBLICATION_TRANSACTION_MISMATCH",
-            )
+    if locator.transaction_id is not None and returned_transaction != locator.transaction_id:
+        if returned_transaction is None:
+            return _result("unavailable", "PUBLICATION_TRANSACTION_ID_MISSING")
+        return _result("conflict", "PUBLICATION_TRANSACTION_MISMATCH")
 
     if locator.message_id is not None:
         raw_message = None if tx is None else tx.get("message_id")
@@ -309,17 +343,12 @@ async def _resolve_explorer_publication_v1(
             return _result("conflict", "PUBLICATION_MESSAGE_MISMATCH")
 
         if returned_message is None and locator.transaction_id is None:
-            return _result("invalid", "PUBLICATION_MESSAGE_UNAVAILABLE")
+            return _result("unavailable", "PUBLICATION_MESSAGE_UNAVAILABLE")
 
-    if locator.topic_id is not None:
-        raw_topic = None if topic is None else topic.get("topic_id")
-        returned_topic = _text(raw_topic, 64)
-
-        if returned_topic != locator.topic_id:
-            return _result(
-                ("conflict" if _json_truthy(raw_topic) else "invalid"),
-                "PUBLICATION_TOPIC_MISMATCH",
-            )
+    if locator.topic_id is not None and returned_topic != locator.topic_id:
+        if returned_topic is None:
+            return _result("unavailable", "PUBLICATION_TOPIC_ID_MISSING")
+        return _result("conflict", "PUBLICATION_TOPIC_MISMATCH")
 
     hash_result = _record(response.get("hash"))
     hash_match = None if hash_result is None else hash_result.get("match")
@@ -343,7 +372,10 @@ async def _resolve_explorer_publication_v1(
     receipt = _public_receipt(payload, locator)
 
     if receipt is None:
-        return _result("invalid", "PUBLICATION_RECEIPT_INVALID")
+        return _result("unavailable", "PUBLICATION_RECEIPT_INVALID")
+
+    if receipt == "mismatch":
+        return _result("conflict", "PUBLICATION_RECEIPT_ENTITY_MISMATCH")
 
     try:
         proof = _record(receipt.get("proof")) or {}
@@ -419,7 +451,7 @@ async def _resolve_explorer_publication_v1(
         )
 
     except (TypeError, ValueError):
-        return _result("invalid", "PUBLICATION_RECEIPT_INVALID")
+        return _result("unavailable", "PUBLICATION_RECEIPT_INVALID")
 
 
 async def _with_disclosure(

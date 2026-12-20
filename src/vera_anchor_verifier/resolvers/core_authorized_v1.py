@@ -33,6 +33,17 @@ _HASH_RE = re.compile(r"^[0-9a-f]{128}$", re.IGNORECASE | re.ASCII)
 _TOPIC_RE = re.compile(r"^0\.0\.\d+$", re.ASCII)
 _CONSENSUS_RE = re.compile(r"^\d{1,12}\.\d{1,9}$", re.ASCII)
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
+#: Hedera transaction id, ``0.0.n@s.n`` or the Mirror ``0.0.n-s-n`` form.
+HEDERA_TRANSACTION_ID_RE = re.compile(r"^(0\.0\.\d+)[@-](\d{1,12})[.\-](\d{1,9})$", re.ASCII)
+#: Reason codes for well-formed Core data that contradicts the request. Every other
+#: read failure leaves the evidence unavailable.
+CORE_AUTHORIZED_CONTRADICTION_CODES = frozenset(
+    {
+        "CORE_AUTHORIZED_LOCATOR_MISMATCH",
+        "CORE_AUTHORIZED_DISCLOSURE_MISMATCH",
+        "CORE_AUTHORIZED_NETWORK_MISMATCH",
+    }
+)
 
 _ECMASCRIPT_TRIM = (
     "\u0009\u000b\u000c\u0020\u00a0\u1680"
@@ -265,12 +276,22 @@ def _identifier(value: object, name: str) -> str | None:
     return value
 
 
+def _checked_transaction_id(value: str | None, name: str = "transaction_id") -> str | None:
+    """A caller-supplied Hedera transaction id must be well-formed."""
+    if value is not None and HEDERA_TRANSACTION_ID_RE.fullmatch(value) is None:
+        raise TypeError(f"Invalid {name}")
+
+    return value
+
+
 def _request_body(request: AuthorizedHcsEvidenceV1Request) -> dict[str, object]:
     if request.network not in ("mainnet", "testnet"):
         raise TypeError("Authorized HCS evidence requires an explicit Hedera network")
 
     message_id = _identifier(request.message_id, "message_id")
-    transaction_id = _identifier(request.transaction_id, "transaction_id")
+    transaction_id = _checked_transaction_id(
+        _identifier(request.transaction_id, "transaction_id")
+    )
 
     if (message_id is None) == (transaction_id is None):
         raise TypeError("Exactly one of message_id or transaction_id is required")
@@ -351,7 +372,7 @@ def _validate_success(
     row = _object(body)
 
     if (
-        row.get("ok") is not True or row.get("hedera_network") != request.network
+        row.get("ok") is not True or row.get("hedera_network") not in ("mainnet", "testnet")
         or row.get("mode") != "decrypt_only" or "verified" not in row
         or row.get("verified") is not None
     ):
@@ -387,13 +408,14 @@ def _validate_success(
     message_id = _nullable_text(tx.get("message_id"), _MAX_IDENTIFIER_BYTES)
     transaction_id = _nullable_text(tx.get("transaction_id"), _MAX_IDENTIFIER_BYTES)
 
-    if request.message_id is not None and message_id != request.message_id:
-        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_LOCATOR_MISMATCH")
+    if transaction_id is not None and HEDERA_TRANSACTION_ID_RE.fullmatch(transaction_id) is None:
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_INVALID")
 
-    if (
-        request.transaction_id is not None and transaction_id != request.transaction_id
+    # A response that omits the requested locator cannot be compared with it.
+    if (request.message_id is not None and message_id is None) or (
+        request.transaction_id is not None and transaction_id is None
     ):
-        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_LOCATOR_MISMATCH")
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_INVALID")
 
     message_digest = _text(binding.get("message_sha3_512"), 128)
     message_bytes = _nullable_positive_int(binding.get("message_bytes"))
@@ -407,13 +429,10 @@ def _validate_success(
     include_payload = request.include_decrypted is True
     has_payload = "payload" in row
 
-    if include_payload != has_payload:
-        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_DISCLOSURE_MISMATCH")
-
     mirror_verified = tx.get("mirror_verified")
     assert isinstance(mirror_verified, bool)
 
-    return AuthorizedHcsEvidenceV1(
+    evidence = AuthorizedHcsEvidenceV1(
         acquisition=AuthorizedHcsAcquisitionV1(
             resolver_id="core.authorized-hcs.v1",
             access_context="authorized",
@@ -460,6 +479,20 @@ def _validate_success(
         payload_included=include_payload,
         payload=row.get("payload") if include_payload else None,
     )
+
+    # Compared only after the whole response is known to be well-formed.
+    if (request.message_id is not None and message_id != request.message_id) or (
+        request.transaction_id is not None and transaction_id != request.transaction_id
+    ):
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_LOCATOR_MISMATCH")
+
+    if include_payload != has_payload:
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_DISCLOSURE_MISMATCH")
+
+    if row.get("hedera_network") != request.network:
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_NETWORK_MISMATCH")
+
+    return evidence
 
 
 def _headers(value: Mapping[str, str]) -> dict[str, str]:
@@ -558,7 +591,7 @@ def _read_json_bounded(response: CoreAuthorizedFetchResponseV1, budget: int) -> 
     content_type = headers.get("content-type", "").lower()
 
     if "application/json" not in content_type:
-        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_INVALID")
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_NOT_JSON")
 
     declared = headers.get("content-length")
 
@@ -571,8 +604,8 @@ def _read_json_bounded(response: CoreAuthorizedFetchResponseV1, budget: int) -> 
         if not math.isfinite(number) or number < 0 or number > budget:
             raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_TOO_LARGE")
 
-    if response.body is None:
-        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_INVALID")
+    if not response.body:
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_EMPTY")
 
     if len(response.body) > budget:
         raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_TOO_LARGE")
@@ -581,7 +614,7 @@ def _read_json_bounded(response: CoreAuthorizedFetchResponseV1, budget: int) -> 
         text = response.body.decode("utf-8", errors="strict")
         return json.loads(text, parse_constant=_invalid_json_constant)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
-        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_INVALID") from None
+        raise _AuthorizedCoreReadFailure("CORE_AUTHORIZED_RESPONSE_UNPARSEABLE") from None
 
 
 def _failure(
@@ -592,6 +625,19 @@ def _failure(
         status=status,
         reason_code=reason,
         evidence=None,
+    )
+
+
+def _read_failure(error: BaseException) -> AuthorizedHcsEvidenceV1Result:
+    """Well-formed data that contradicts the request is ``invalid``; any other read
+    failure leaves the evidence unavailable."""
+    code = (
+        error.code
+        if isinstance(error, _AuthorizedCoreReadFailure)
+        else "CORE_AUTHORIZED_RESPONSE_INVALID"
+    )
+    return _failure(
+        "invalid" if code in CORE_AUTHORIZED_CONTRADICTION_CODES else "unavailable", code
     )
 
 
@@ -609,7 +655,7 @@ def _http_failure(status: int) -> AuthorizedHcsEvidenceV1Result:
         return _failure("rate_limited", "CORE_RATE_LIMITED")
 
     if 400 <= status < 500:
-        return _failure("invalid", "CORE_AUTHORIZED_REQUEST_REJECTED")
+        return _failure("unavailable", "CORE_AUTHORIZED_REQUEST_REJECTED")
 
     return _failure("unavailable", "CORE_AUTHORIZED_HTTP_UNAVAILABLE")
 
@@ -683,10 +729,8 @@ async def resolve_authorized_hcs_evidence_v1(
     try:
         parsed = _read_json_bounded(response, budget)
         evidence = _validate_success(parsed, request)
-    except _AuthorizedCoreReadFailure as exc:
-        return _failure("invalid", exc.code)
-    except Exception:
-        return _failure("invalid", "CORE_AUTHORIZED_RESPONSE_INVALID")
+    except Exception as exc:
+        return _read_failure(exc)
 
     return AuthorizedHcsEvidenceV1Result(
         status="resolved",

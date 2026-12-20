@@ -1,0 +1,1320 @@
+{
+  "schema_version": "va.indeterminate-evidence-matrix.v1",
+  "description": "Shared byte-for-byte by the JavaScript and Python SDKs. Each cell drives one real resolver with the named response and records the resolver status and reason code. Only well-formed evidence that contradicts the request or another observation is a contradiction (status conflict, or invalid for an authorized Core read or anchor request): the triangulation aggregate is conflict. Malformed, unusable or unavailable evidence is never a contradiction: the resolver reports unavailable (or unsupported), its finding is indeterminate, and the aggregate is incomplete, or source_failed with a local source failure. Invalid caller input or configuration throws a TypeError before any request is made. The aggregate and policy outcome of each status are exercised in source_failure_aggregate_matrix_v1 (invalid_resolution_cells, mirror_response_cells) and, for the Ingest anchor request and committed receipt, in ingest_payload_anchor_matrix_v1.",
+  "response_keys": {
+    "status": "HTTP status (default 200)",
+    "content_type": "content-type header (default application/json)",
+    "headers": "extra response headers",
+    "body_base": "a key of bases, serialized as JSON",
+    "patch": "deep merge into body_base; {\"$remove\": true} deletes the key",
+    "body_json": "a JSON body",
+    "body_text": "a raw UTF-8 body",
+    "body_hex": "raw body bytes",
+    "transport_failure": "the transport fails while the body is read"
+  },
+  "constants": {
+    "network": "testnet",
+    "core_base_url": "https://core.example.test",
+    "explorer_base_url": "https://explorer.example.test",
+    "mirror_base_url": "https://mirror.example.test/api/v1",
+    "core_request": {
+      "network": "testnet",
+      "message_id": "5@0.0.12345",
+      "include_decrypted": true
+    },
+    "anchor_request": {
+      "network": "testnet",
+      "id": "33333333-3333-4333-8333-333333333333",
+      "proof_date": "2026-12-18"
+    },
+    "dataset_subject": {
+      "kind": "dataset",
+      "id": "research.dataset",
+      "hedera_network": "testnet"
+    },
+    "ingest_subject": {
+      "kind": "ingest",
+      "id": "research.ingest",
+      "hedera_network": "testnet"
+    },
+    "publication": {
+      "hedera_network": "testnet",
+      "entity_kind": "dataset_version",
+      "entity_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "transaction_id": "0.0.77@1234567890.123456789",
+      "message_id": "5@0.0.12345",
+      "topic_id": "0.0.12345",
+      "sequence_number": 5
+    },
+    "explorer_dataset_request": {
+      "dataset_key": "research.dataset",
+      "network": "testnet"
+    },
+    "execution_request": {
+      "job_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "network": "testnet"
+    }
+  },
+  "bases": {
+    "core_success": {
+      "ok": true,
+      "hedera_network": "testnet",
+      "mode": "decrypt_only",
+      "verified": null,
+      "topic": {
+        "name": "dataset_publication",
+        "topic_id": "0.0.12345",
+        "key_version": 3
+      },
+      "encryption": {
+        "topic_key_version": 3,
+        "user_key_version": 2
+      },
+      "tx": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "message_id": "5@0.0.12345",
+        "transaction_id": "0.0.77@1234567890.123456789",
+        "sequence_number": 5,
+        "consensus_timestamp": "1234567890.123456789",
+        "status": "confirmed",
+        "mirror_verified": true,
+        "mirror_verified_at": "2026-11-04T12:00:00.000Z"
+      },
+      "hash": {
+        "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "computed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "match": null
+      },
+      "message_binding": {
+        "schema_version": "vera.hcs-message-binding.v1",
+        "algorithm": "sha3-512",
+        "message_sha3_512": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "message_bytes": 512
+      },
+      "payload": {
+        "schema": "example:v1",
+        "value": 7
+      }
+    },
+    "anchor_success": {
+      "ok": true,
+      "result": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "proof_date": "2026-12-18",
+        "hedera_network": "testnet",
+        "domain": "example:ingest",
+        "anchor_kind": "custom",
+        "payload_type": "ingest_receipt_v1",
+        "payload_json": {
+          "v": "v1",
+          "kind": "ingest_receipt"
+        },
+        "payload_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "payload_bytes": 64,
+        "anchor_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "leaf_id": "44444444-4444-4444-8444-444444444444",
+        "leaf_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "hcs_topic_id": "0.0.7001",
+        "hcs_transaction_id": "0.0.1001@1766059200.000000001",
+        "hcs_message_id": "7@0.0.7001",
+        "status": "published"
+      }
+    },
+    "mirror_topic_message": {
+      "topic_id": "0.0.12345",
+      "sequence_number": 5,
+      "consensus_timestamp": "1234567890.123456789",
+      "message": "d2VsbC1mb3JtZWQgbWVzc2FnZSBieXRlcw=="
+    },
+    "mirror_transactions": {
+      "transactions": [
+        {
+          "transaction_id": "0.0.77-1234567890-123456789",
+          "result": "SUCCESS",
+          "consensus_timestamp": "1234567890.123456789"
+        }
+      ]
+    },
+    "explorer_dataset_row": {
+      "hedera_network": "testnet",
+      "dataset_key": "research.dataset",
+      "dataset_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "dataset_version_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "dataset_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "publication_version_transaction_id": "0.0.77@1234567890.123456789",
+      "publication_version_message_id": "5@0.0.12345",
+      "publication_version_topic_id": "0.0.12345",
+      "publication_version_sequence_number": 5
+    },
+    "explorer_disclosure": {
+      "hedera_network": "testnet",
+      "tx": {
+        "transaction_id": "0.0.77@1234567890.123456789",
+        "message_id": "5@0.0.12345"
+      },
+      "topic": {
+        "topic_id": "0.0.12345"
+      },
+      "verified": true,
+      "hash": {
+        "match": true
+      },
+      "message_binding": {
+        "schema_version": "vera.hcs-message-binding.v1",
+        "algorithm": "sha3-512",
+        "message_sha3_512": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "message_bytes": 123
+      },
+      "payload": {
+        "schema": "va:explorer_publication_receipt:v1",
+        "event_type": "published",
+        "event_version": 1,
+        "entity_kind": "dataset_version",
+        "entity_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "visibility": "public",
+        "proof": {
+          "dataset_key": "research.dataset",
+          "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    "explorer_execution": {
+      "execution": {
+        "job_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "hedera_network": "testnet"
+      },
+      "available": true,
+      "contract_version": "1.0.0"
+    },
+    "dataset_registry_event": {
+      "_type": "core.dataset_registry.event.v1",
+      "event": "dataset_version.created",
+      "entity_id": "research.dataset@3",
+      "ts": "2026-11-05T00:00:00.000Z",
+      "actor_user_id": "22222222-2222-4222-8222-222222222222",
+      "hedera_network": "testnet",
+      "service_event_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "payload": {
+        "dataset_version_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "dataset_key": "research.dataset",
+        "version": 3,
+        "dataset_fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "manifest_hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "schema_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "bytes_estimate": 128,
+        "row_count": 4,
+        "col_count": 2,
+        "set_active": false
+      }
+    }
+  },
+  "core_authorized_cells": [
+    {
+      "id": "not_json",
+      "response": {
+        "body_base": "core_success",
+        "content_type": "text/plain"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_NOT_JSON"
+      }
+    },
+    {
+      "id": "empty_body",
+      "response": {
+        "body_text": ""
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_EMPTY"
+      }
+    },
+    {
+      "id": "unparseable",
+      "response": {
+        "body_text": "{not json"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_UNPARSEABLE"
+      }
+    },
+    {
+      "id": "not_utf8",
+      "response": {
+        "body_hex": "7b22ff227d"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_UNPARSEABLE"
+      }
+    },
+    {
+      "id": "oversized",
+      "response": {
+        "body_base": "core_success",
+        "headers": {
+          "content-length": "99999999"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_TOO_LARGE"
+      }
+    },
+    {
+      "id": "schema_invalid",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "topic": {
+            "topic_id": "not-a-topic"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "decrypt_contract_drift",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "mode": "decrypt_and_verify"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "transaction_id_malformed",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "tx": {
+            "transaction_id": "not-a-transaction"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "network_malformed",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "hedera_network": "devnet"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "other_network_and_schema_invalid",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "hedera_network": "mainnet",
+          "topic": {
+            "topic_id": "not-a-topic"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "http_409",
+      "response": {
+        "status": 409,
+        "body_json": {
+          "error": "conflict"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_REQUEST_REJECTED"
+      }
+    },
+    {
+      "id": "http_503",
+      "response": {
+        "status": 503,
+        "body_json": {
+          "error": "unavailable"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_HTTP_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "transport_failure",
+      "response": {
+        "transport_failure": true
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_REQUEST_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "locator_absent",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "tx": {
+            "message_id": null
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "other_locator_and_schema_invalid",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "tx": {
+            "message_id": "6@0.0.12345"
+          },
+          "topic": {
+            "topic_id": "not-a-topic"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "other_network",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "hedera_network": "mainnet"
+        }
+      },
+      "expect": {
+        "status": "invalid",
+        "reason_code": "CORE_AUTHORIZED_NETWORK_MISMATCH"
+      }
+    },
+    {
+      "id": "other_locator",
+      "response": {
+        "body_base": "core_success",
+        "patch": {
+          "tx": {
+            "message_id": "6@0.0.12345"
+          }
+        }
+      },
+      "expect": {
+        "status": "invalid",
+        "reason_code": "CORE_AUTHORIZED_LOCATOR_MISMATCH"
+      }
+    },
+    {
+      "id": "undisclosed_payload_returned",
+      "response": {
+        "body_base": "core_success"
+      },
+      "expect": {
+        "status": "invalid",
+        "reason_code": "CORE_AUTHORIZED_DISCLOSURE_MISMATCH"
+      },
+      "request": {
+        "include_decrypted": false
+      }
+    },
+    {
+      "id": "resolved",
+      "response": {
+        "body_base": "core_success"
+      },
+      "expect": {
+        "status": "resolved",
+        "reason_code": null
+      }
+    }
+  ],
+  "core_anchor_request_cells": [
+    {
+      "id": "not_json",
+      "response": {
+        "body_base": "anchor_success",
+        "content_type": "text/plain"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_RESPONSE_NOT_JSON"
+      }
+    },
+    {
+      "id": "empty_body",
+      "response": {
+        "body_text": ""
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_RESPONSE_EMPTY"
+      }
+    },
+    {
+      "id": "unparseable",
+      "response": {
+        "body_text": "{not json"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_RESPONSE_UNPARSEABLE"
+      }
+    },
+    {
+      "id": "oversized",
+      "response": {
+        "body_base": "anchor_success",
+        "headers": {
+          "content-length": "99999999"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_RESPONSE_TOO_LARGE"
+      }
+    },
+    {
+      "id": "withheld_id",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "id": {
+              "$remove": true
+            },
+            "anchor_request_id": "33333333-3333-4333-8333-333333333333",
+            "payload_json": {
+              "$remove": true
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_EVIDENCE_WITHHELD"
+      }
+    },
+    {
+      "id": "withheld_anchor_hash",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "anchor_hash": null
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_EVIDENCE_WITHHELD"
+      }
+    },
+    {
+      "id": "malformed_field",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "anchor_hash": "not-a-hash"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "transaction_id_malformed",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "hcs_transaction_id": "not-a-transaction"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "message_id_over_byte_bound",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "hcs_message_id": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "network_malformed",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "hedera_network": "devnet"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "http_422",
+      "response": {
+        "status": 422,
+        "body_json": {
+          "error": "rejected"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_AUTHORIZED_REQUEST_REJECTED"
+      }
+    },
+    {
+      "id": "transport_failure",
+      "response": {
+        "transport_failure": true
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "CORE_ANCHOR_REQUEST_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "other_record",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "id": "00000000-0000-4000-8000-000000000000"
+          }
+        }
+      },
+      "expect": {
+        "status": "invalid",
+        "reason_code": "CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH"
+      }
+    },
+    {
+      "id": "other_proof_date",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "proof_date": "2026-12-17"
+          }
+        }
+      },
+      "expect": {
+        "status": "invalid",
+        "reason_code": "CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH"
+      }
+    },
+    {
+      "id": "other_network",
+      "response": {
+        "body_base": "anchor_success",
+        "patch": {
+          "result": {
+            "hedera_network": "mainnet"
+          }
+        }
+      },
+      "expect": {
+        "status": "invalid",
+        "reason_code": "CORE_ANCHOR_REQUEST_NETWORK_MISMATCH"
+      }
+    },
+    {
+      "id": "resolved",
+      "response": {
+        "body_base": "anchor_success"
+      },
+      "expect": {
+        "status": "resolved",
+        "reason_code": null
+      }
+    }
+  ],
+  "mirror_message_cells": [
+    {
+      "id": "evidence_transaction_id_malformed",
+      "publication": {
+        "transaction_id": "not-a-transaction"
+      },
+      "mirror": {},
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "MIRROR_REFERENCE_INVALID"
+      }
+    },
+    {
+      "id": "transaction_failed",
+      "publication": {},
+      "mirror": {
+        "transactions_patch": {
+          "result": "INVALID_SIGNATURE"
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "MIRROR_TRANSACTION_FAILED"
+      }
+    },
+    {
+      "id": "message_other_topic",
+      "publication": {},
+      "mirror": {
+        "message_patch": {
+          "topic_id": "0.0.999"
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "MIRROR_MESSAGE_SCOPE_MISMATCH"
+      }
+    },
+    {
+      "id": "resolved",
+      "publication": {},
+      "mirror": {},
+      "expect": {
+        "status": "resolved",
+        "reason_code": null
+      }
+    }
+  ],
+  "caller_error_cases": [
+    {
+      "id": "message_caller_transaction_id_malformed",
+      "entry": "resolve_hedera_message",
+      "locator": {
+        "transaction_id": "not-a-transaction"
+      },
+      "mirror_config": {}
+    },
+    {
+      "id": "message_mirror_base_url_invalid",
+      "entry": "resolve_hedera_message",
+      "locator": {},
+      "mirror_config": {
+        "base_urls": {
+          "testnet": "ftp://mirror.example.test/api/v1"
+        }
+      }
+    },
+    {
+      "id": "message_mirror_bounds_invalid",
+      "entry": "resolve_hedera_message",
+      "locator": {},
+      "mirror_config": {
+        "timeout_ms": 1
+      }
+    },
+    {
+      "id": "message_caller_transaction_id_empty",
+      "entry": "resolve_hedera_message",
+      "locator": {
+        "transaction_id": ""
+      },
+      "mirror_config": {}
+    },
+    {
+      "id": "message_caller_transaction_id_not_string",
+      "entry": "resolve_hedera_message",
+      "locator": {
+        "transaction_id": 5
+      },
+      "mirror_config": {}
+    },
+    {
+      "id": "core_caller_transaction_id_malformed",
+      "entry": "core_authorized",
+      "request": {
+        "transaction_id": "not-a-transaction"
+      }
+    },
+    {
+      "id": "authorized_dataset_transaction_id_malformed",
+      "entry": "authorized_dataset",
+      "hcs_reference": {
+        "transaction_id": "not-a-transaction"
+      },
+      "mirror_config": {}
+    },
+    {
+      "id": "authorized_dataset_mirror_config_invalid",
+      "entry": "authorized_dataset",
+      "hcs_reference": {
+        "message_id": "5@0.0.12345"
+      },
+      "mirror_config": {
+        "base_urls": {
+          "testnet": "ftp://mirror.example.test/api/v1"
+        }
+      }
+    },
+    {
+      "id": "authorized_ingest_transaction_id_malformed",
+      "entry": "authorized_ingest",
+      "hcs_reference": {
+        "transaction_id": "not-a-transaction"
+      },
+      "mirror_config": {}
+    },
+    {
+      "id": "authorized_ingest_mirror_config_invalid",
+      "entry": "authorized_ingest",
+      "hcs_reference": {
+        "message_id": "5@0.0.12345"
+      },
+      "mirror_config": {
+        "timeout_ms": 1
+      }
+    },
+    {
+      "id": "public_dataset_mirror_config_invalid",
+      "entry": "public_dataset",
+      "mirror_config": {
+        "base_urls": {
+          "testnet": "ftp://mirror.example.test/api/v1"
+        }
+      }
+    }
+  ],
+  "explorer_dataset_cells": [
+    {
+      "id": "unparseable",
+      "response": {
+        "body_text": "{not json"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "not_object",
+      "response": {
+        "body_json": [
+          1
+        ]
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "oversized",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "headers": {
+          "content-length": "99999999"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_RESPONSE_TOO_LARGE"
+      }
+    },
+    {
+      "id": "malformed_field",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "patch": {
+          "dataset_fingerprint": "not-a-hash"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLIC_DATASET_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "network_missing",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "patch": {
+          "hedera_network": {
+            "$remove": true
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLIC_DATASET_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "dataset_key_not_string",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "patch": {
+          "dataset_key": 42
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLIC_DATASET_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "other_network_and_malformed_field",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "patch": {
+          "hedera_network": "mainnet",
+          "dataset_fingerprint": "not-a-hash"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLIC_DATASET_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "other_network",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "patch": {
+          "hedera_network": "mainnet"
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "PUBLIC_NETWORK_MISMATCH"
+      }
+    },
+    {
+      "id": "declared_other_network",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "headers": {
+          "x-hedera-network": "mainnet"
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "EXPLORER_NETWORK_MISMATCH"
+      }
+    },
+    {
+      "id": "other_dataset_key",
+      "response": {
+        "body_base": "explorer_dataset_row",
+        "patch": {
+          "dataset_key": "other.dataset"
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "PUBLIC_DATASET_KEY_MISMATCH"
+      }
+    },
+    {
+      "id": "resolved",
+      "response": {
+        "body_base": "explorer_dataset_row"
+      },
+      "expect": {
+        "status": "resolved",
+        "reason_code": null
+      }
+    }
+  ],
+  "explorer_publication_cells": [
+    {
+      "id": "not_object",
+      "response": {
+        "body_json": [
+          1
+        ]
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "transaction_id_missing",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "tx": {
+            "transaction_id": {
+              "$remove": true
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLICATION_TRANSACTION_ID_MISSING"
+      }
+    },
+    {
+      "id": "network_missing",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "hedera_network": {
+            "$remove": true
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLICATION_DECRYPT_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "transaction_id_malformed",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "tx": {
+            "transaction_id": "not-a-transaction"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLICATION_DECRYPT_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "transaction_id_not_string",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "tx": {
+            "transaction_id": 12345
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLICATION_DECRYPT_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "topic_id_malformed",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "topic": {
+            "topic_id": "not-a-topic"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLICATION_DECRYPT_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "other_transaction",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "tx": {
+            "transaction_id": "0.0.78@1234567890.123456789"
+          }
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "PUBLICATION_TRANSACTION_MISMATCH"
+      }
+    },
+    {
+      "id": "topic_id_missing",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "topic": {
+            "topic_id": {
+              "$remove": true
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLICATION_TOPIC_ID_MISSING"
+      }
+    },
+    {
+      "id": "receipt_malformed",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "payload": {
+            "event_version": 2
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "PUBLICATION_RECEIPT_INVALID"
+      }
+    },
+    {
+      "id": "receipt_other_entity",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "patch": {
+          "payload": {
+            "entity_id": "ffffffff-ffff-4fff-8fff-ffffffffffff"
+          }
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "PUBLICATION_RECEIPT_ENTITY_MISMATCH"
+      }
+    },
+    {
+      "id": "declared_other_network",
+      "response": {
+        "body_base": "explorer_disclosure",
+        "headers": {
+          "x-hedera-network": "mainnet"
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "EXPLORER_NETWORK_MISMATCH"
+      }
+    },
+    {
+      "id": "resolved",
+      "response": {
+        "body_base": "explorer_disclosure"
+      },
+      "expect": {
+        "status": "resolved",
+        "reason_code": null
+      }
+    }
+  ],
+  "explorer_execution_cells": [
+    {
+      "id": "not_object",
+      "response": {
+        "body_json": [
+          1
+        ]
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_RESPONSE_INVALID"
+      }
+    },
+    {
+      "id": "execution_missing",
+      "response": {
+        "body_base": "explorer_execution",
+        "patch": {
+          "execution": {
+            "$remove": true
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_EXECUTION_INVALID"
+      }
+    },
+    {
+      "id": "job_id_malformed",
+      "response": {
+        "body_base": "explorer_execution",
+        "patch": {
+          "execution": {
+            "job_id": "not-a-job"
+          }
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_EXECUTION_INVALID"
+      }
+    },
+    {
+      "id": "contract_unsupported",
+      "response": {
+        "body_base": "explorer_execution",
+        "patch": {
+          "contract_version": "2.0.0"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "EXPLORER_EXECUTION_CONTRACT_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "other_job",
+      "response": {
+        "body_base": "explorer_execution",
+        "patch": {
+          "execution": {
+            "job_id": "ffffffff-ffff-4fff-8fff-ffffffffffff"
+          }
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "EXPLORER_EXECUTION_SCOPE_MISMATCH"
+      }
+    },
+    {
+      "id": "other_network",
+      "response": {
+        "body_base": "explorer_execution",
+        "patch": {
+          "execution": {
+            "hedera_network": "mainnet"
+          }
+        }
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "EXPLORER_EXECUTION_SCOPE_MISMATCH"
+      }
+    }
+  ],
+  "dataset_registry_event_cells": [
+    {
+      "id": "not_object",
+      "payload": "not-an-object",
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "AUTHORIZED_DATASET_PAYLOAD_INVALID"
+      }
+    },
+    {
+      "id": "network_malformed",
+      "patch": {
+        "hedera_network": "devnet"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "AUTHORIZED_DATASET_NETWORK_INVALID"
+      }
+    },
+    {
+      "id": "event_body_not_object",
+      "patch": {
+        "payload": "not-an-object"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID"
+      }
+    },
+    {
+      "id": "field_invalid",
+      "patch": {
+        "payload": {
+          "dataset_fingerprint": "not-a-digest"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID"
+      }
+    },
+    {
+      "id": "digest_invalid",
+      "patch": {
+        "payload": {
+          "manifest_hash": "not-a-digest"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID"
+      }
+    },
+    {
+      "id": "payload_absent",
+      "payload": null,
+      "expect": {
+        "status": "unavailable",
+        "reason_code": "AUTHORIZED_DATASET_PAYLOAD_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "event_unsupported",
+      "patch": {
+        "event": "dataset_version.deleted"
+      },
+      "expect": {
+        "status": "unsupported",
+        "reason_code": "AUTHORIZED_DATASET_EVENT_UNSUPPORTED"
+      }
+    },
+    {
+      "id": "other_network",
+      "patch": {
+        "hedera_network": "mainnet"
+      },
+      "expect": {
+        "status": "conflict",
+        "reason_code": "AUTHORIZED_DATASET_NETWORK_MISMATCH"
+      }
+    },
+    {
+      "id": "resolved",
+      "patch": {},
+      "expect": {
+        "status": "resolved",
+        "reason_code": null
+      }
+    }
+  ]
+}

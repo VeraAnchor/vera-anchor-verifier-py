@@ -116,6 +116,17 @@ def _string(value: object, maximum: int = _MAX_VALUE) -> str | None:
     return trimmed
 
 
+def _identity(value: object, pattern: re.Pattern[str]) -> str | None:
+    """A returned identity: None when absent; raises when it is not well-formed."""
+    if value is None:
+        return None
+
+    if not isinstance(value, str) or pattern.fullmatch(value) is None:
+        raise TypeError("Invalid Explorer public identity")
+
+    return value
+
+
 def _hash(value: object) -> str | None:
     normalized = _string(value, 128)
 
@@ -300,9 +311,13 @@ def _publication(
     )
 
 
-def _required_network(row: Mapping[str, object], network: HederaNetwork) -> None:
-    if row.get("hedera_network") != network:
-        raise TypeError("Explorer public record network mismatch")
+def _network_mismatch(row: Mapping[str, object], network: HederaNetwork) -> bool:
+    """A record for the other Hedera network contradicts the request; a missing or
+    malformed network is unusable."""
+    declared = row.get("hedera_network")
+    if declared not in ("mainnet", "testnet"):
+        raise TypeError("Explorer public record network is malformed")
+    return declared != network
 
 
 def _materialize(
@@ -365,8 +380,8 @@ def _transport_outcome(status: str, reason: str | None) -> ExplorerPublicRecordV
     if status == "unavailable":
         return _outcome("unavailable", reason)
 
-    if status == "invalid":
-        return _outcome("invalid", reason)
+    if status == "conflict":
+        return _outcome("conflict", reason)
 
     raise TypeError("Invalid Explorer transport status")
 
@@ -389,15 +404,11 @@ async def resolve_explorer_dataset_v1(
 
     try:
         row = _record(read.body)
-        _required_network(row, request.network)
-
-        public_key = row.get("dataset_key")
+        other_network = _network_mismatch(row, request.network)
+        public_key = _identity(row.get("dataset_key"), _KEY_RE)
 
         if public_key is None:
             return _outcome("unavailable", "PUBLIC_DATASET_KEY_UNAVAILABLE")
-
-        if public_key != dataset_key:
-            return _outcome("conflict", "PUBLIC_DATASET_KEY_MISMATCH")
 
         version_id = _string(row.get("dataset_version_id"), 128)
         dataset_id = _string(row.get("dataset_id"), 128)
@@ -429,7 +440,7 @@ async def resolve_explorer_dataset_v1(
             "hedera_network": request.network,
         }
 
-        return _materialize(
+        resolved = _materialize(
             subject,
             "dataset.public_record",
             [
@@ -445,8 +456,17 @@ async def resolve_explorer_dataset_v1(
             selected_publication,
         )
 
+        # Compared only after the whole record is known to be well-formed.
+        if other_network:
+            return _outcome("conflict", "PUBLIC_NETWORK_MISMATCH")
+
+        if public_key != dataset_key:
+            return _outcome("conflict", "PUBLIC_DATASET_KEY_MISMATCH")
+
+        return resolved
+
     except (TypeError, ValueError):
-        return _outcome("invalid", "PUBLIC_DATASET_RESPONSE_INVALID")
+        return _outcome("unavailable", "PUBLIC_DATASET_RESPONSE_INVALID")
 
 
 async def resolve_explorer_ingest_v1(
@@ -476,23 +496,16 @@ async def resolve_explorer_ingest_v1(
 
     try:
         row = _record(read.body)
-        _required_network(row, request.network)
-
-        public_anchor_id = row.get("anchor_request_id")
+        other_network = _network_mismatch(row, request.network)
+        public_anchor_id = _identity(row.get("anchor_request_id"), _UUID_RE)
 
         if public_anchor_id is None:
             return _outcome("unavailable", "PUBLIC_ANCHOR_ID_UNAVAILABLE")
 
-        if public_anchor_id != anchor_request_id:
-            return _outcome("conflict", "PUBLIC_ANCHOR_ID_MISMATCH")
-
-        public_object_key = row.get("ingest_object_key")
+        public_object_key = _identity(row.get("ingest_object_key"), _KEY_RE)
 
         if public_object_key is None:
             return _outcome("unavailable", "PUBLIC_INGEST_OBJECT_UNAVAILABLE")
-
-        if public_object_key != ingest_object_key:
-            return _outcome("conflict", "PUBLIC_INGEST_OBJECT_MISMATCH")
 
         publication = _publication(
             row,
@@ -508,7 +521,7 @@ async def resolve_explorer_ingest_v1(
             "hedera_network": request.network,
         }
 
-        return _materialize(
+        resolved = _materialize(
             subject,
             "ingest.public_record",
             [
@@ -527,8 +540,20 @@ async def resolve_explorer_ingest_v1(
             publication,
         )
 
+        # Compared only after the whole record is known to be well-formed.
+        if other_network:
+            return _outcome("conflict", "PUBLIC_NETWORK_MISMATCH")
+
+        if public_anchor_id != anchor_request_id:
+            return _outcome("conflict", "PUBLIC_ANCHOR_ID_MISMATCH")
+
+        if public_object_key != ingest_object_key:
+            return _outcome("conflict", "PUBLIC_INGEST_OBJECT_MISMATCH")
+
+        return resolved
+
     except (TypeError, ValueError):
-        return _outcome("invalid", "PUBLIC_INGEST_RESPONSE_INVALID")
+        return _outcome("unavailable", "PUBLIC_INGEST_RESPONSE_INVALID")
 
 
 async def resolve_explorer_merkle_root_v1(
@@ -549,15 +574,11 @@ async def resolve_explorer_merkle_root_v1(
 
     try:
         row = _record(read.body)
-        _required_network(row, request.network)
-
-        public_root_id = row.get("id")
+        other_network = _network_mismatch(row, request.network)
+        public_root_id = _identity(row.get("id"), _UUID_RE)
 
         if public_root_id is None:
             return _outcome("unavailable", "PUBLIC_ROOT_ID_UNAVAILABLE")
-
-        if public_root_id != root_id:
-            return _outcome("conflict", "PUBLIC_ROOT_ID_MISMATCH")
 
         publication = _publication(
             row,
@@ -573,7 +594,7 @@ async def resolve_explorer_merkle_root_v1(
             "hedera_network": request.network,
         }
 
-        return _materialize(
+        resolved = _materialize(
             subject,
             "merkle_root.public_record",
             [
@@ -586,5 +607,14 @@ async def resolve_explorer_merkle_root_v1(
             publication,
         )
 
+        # Compared only after the whole record is known to be well-formed.
+        if other_network:
+            return _outcome("conflict", "PUBLIC_NETWORK_MISMATCH")
+
+        if public_root_id != root_id:
+            return _outcome("conflict", "PUBLIC_ROOT_ID_MISMATCH")
+
+        return resolved
+
     except (TypeError, ValueError):
-        return _outcome("invalid", "PUBLIC_MERKLE_RESPONSE_INVALID")
+        return _outcome("unavailable", "PUBLIC_MERKLE_RESPONSE_INVALID")

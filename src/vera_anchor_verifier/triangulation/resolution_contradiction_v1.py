@@ -1,12 +1,16 @@
 """Resolution states that contradict the evidence (internal).
 
-Since 0.4.0 the triangulation aggregate is ``conflict`` for each of them, in the
-builders, in validation's current interpretation and in policy alike. An
-``invalid`` public record, publication disclosure or authorized Core read is
-evidence that cannot describe the requested subject. The message Mirror resolver
-reports a malformed or failed response as ``unavailable``, never ``invalid``; its
-``invalid`` means the evidence's own transaction reference is malformed, and its
-``conflict`` means well-formed Mirror data contradicts the evidence.
+Only well-formed evidence that contradicts the request or another observation is a
+contradiction; malformed, unusable or unavailable evidence never is. The builders,
+validation's current interpretation and policy all use these predicates.
+
+- The message Mirror resolver and the Dataset and Ingest profiles report malformed
+  input as ``unavailable``; their ``conflict`` is a contradiction. A saved report that
+  records Mirror or profile ``invalid`` was built from malformed input.
+- An authorized Core read is ``invalid`` only for a locator, disclosure or network
+  mismatch. A saved report does not record why, so ``invalid`` stays a contradiction.
+- The Explorer resolvers report malformed responses as ``unavailable``. A saved public
+  ``invalid`` cannot be told apart from a mismatch, so it stays a contradiction.
 """
 
 from collections.abc import Mapping
@@ -27,7 +31,7 @@ def public_resolution_contradiction_v1(resolution: object) -> bool:
     return (
         _contradicts(_field(resolution, "public_record"))
         or _contradicts(_field(resolution, "publication_disclosure"))
-        or _contradicts(_field(resolution, "hedera_mirror"))
+        or _field(resolution, "hedera_mirror") == "conflict"
     )
 
 
@@ -35,8 +39,8 @@ def authorized_resolution_contradiction_v1(resolution: object, profile_status: o
     """Authorized triangulation: authorized Core read, Mirror, or the private profile record."""
     return (
         _field(resolution, "authorized_core") == "invalid"
-        or _contradicts(_field(resolution, "hedera_mirror"))
-        or _contradicts(profile_status)
+        or _field(resolution, "hedera_mirror") == "conflict"
+        or profile_status == "conflict"
     )
 
 

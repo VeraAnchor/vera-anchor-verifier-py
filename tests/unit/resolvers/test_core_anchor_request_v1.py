@@ -100,14 +100,16 @@ def test_accepts_a_midnight_utc_proof_date() -> None:
         ({"id": "44444444-4444-4444-8444-444444444444"}, "CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH"),
         ({"proof_date": "2026-12-19"}, "CORE_ANCHOR_REQUEST_LOCATOR_MISMATCH"),
         ({"hedera_network": "mainnet"}, "CORE_ANCHOR_REQUEST_NETWORK_MISMATCH"),
-        ({"anchor_hash": None}, "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"),
+        ({"anchor_hash": None}, "CORE_ANCHOR_REQUEST_EVIDENCE_WITHHELD"),
         ({"payload_bytes": True}, "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"),
         ({"proof_date": "2026-12-18T01:00:00.000Z"}, "CORE_ANCHOR_REQUEST_RESPONSE_INVALID"),
     ],
 )
 def test_rejects_rows_for_another_locator_or_malformed(row: dict[str, object], reason: str) -> None:
     result, _, _ = resolve(body={"ok": True, "result": {**ROW, **row}})
-    assert (result.status, result.reason_code) == ("invalid", reason)
+    # Only a well-formed row for another record contradicts it; a malformed one is unavailable.
+    status = "invalid" if reason.endswith("_MISMATCH") else "unavailable"
+    assert (result.status, result.reason_code) == (status, reason)
 
 
 @pytest.mark.parametrize(
@@ -162,5 +164,7 @@ def test_proof_date_forms(entry: dict[str, object]) -> None:
         assert result.anchor_request is not None
         assert result.anchor_request.proof_date == PROOF_DATE_FORMS["requested"]
     else:
-        assert (result.status, result.reason_code) == ("invalid", entry["result"])
+        # Only a well-formed row for another record contradicts it; a malformed one is unavailable.
+        status = "invalid" if str(entry["result"]).endswith("_MISMATCH") else "unavailable"
+        assert (result.status, result.reason_code) == (status, entry["result"])
         assert result.anchor_request is None

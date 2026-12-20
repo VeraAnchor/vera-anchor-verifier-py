@@ -21,7 +21,7 @@ _RESULT_ID_RE = re.compile(
     re.IGNORECASE | re.ASCII,
 )
 
-type ExplorerPublicHttpStatusV1 = Literal["ok", "not_found", "unavailable", "invalid"]
+type ExplorerPublicHttpStatusV1 = Literal["ok", "not_found", "unavailable", "conflict"]
 type ExplorerHttpMethodV1 = Literal["GET", "POST"]
 
 
@@ -341,7 +341,7 @@ async def read_explorer_public_v1(
 
     if declared_network is not None and declared_network != network:
         return ExplorerPublicHttpResultV1(
-            status="invalid",
+            status="conflict",
             reason_code="EXPLORER_NETWORK_MISMATCH",
             body=None,
         )
@@ -352,7 +352,7 @@ async def read_explorer_public_v1(
         try:
             if int(declared_size) > budget:
                 return ExplorerPublicHttpResultV1(
-                    status="invalid",
+                    status="unavailable",
                     reason_code="EXPLORER_RESPONSE_TOO_LARGE",
                     body=None,
                 )
@@ -361,14 +361,14 @@ async def read_explorer_public_v1(
 
     if response.body is None:
         return ExplorerPublicHttpResultV1(
-            status="invalid",
+            status="unavailable",
             reason_code="EXPLORER_EMPTY_RESPONSE",
             body=None,
         )
 
     if len(response.body) > budget:
         return ExplorerPublicHttpResultV1(
-            status="invalid",
+            status="unavailable",
             reason_code="EXPLORER_RESPONSE_TOO_LARGE",
             body=None,
         )
@@ -378,14 +378,14 @@ async def read_explorer_public_v1(
         parsed = json.loads(text, parse_constant=_invalid_json_constant)
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
         return ExplorerPublicHttpResultV1(
-            status="invalid",
+            status="unavailable",
             reason_code="EXPLORER_RESPONSE_INVALID",
             body=None,
         )
 
     if type(parsed) is not dict:
         return ExplorerPublicHttpResultV1(
-            status="invalid",
+            status="unavailable",
             reason_code="EXPLORER_RESPONSE_INVALID",
             body=None,
         )

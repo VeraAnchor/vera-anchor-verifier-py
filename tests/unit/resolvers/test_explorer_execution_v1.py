@@ -207,6 +207,26 @@ def test_substituted_result_scope_stops_before_standards() -> None:
     assert len(fetch.calls) == 1
 
 
+def test_scoped_result_with_malformed_network_is_unavailable() -> None:
+    transport, fetch = config({
+        f"/v1/sage/results/{RESULT}": (
+            200,
+            {"id": RESULT, "job_id": JOB, "hedera_network": "MAINNET"},
+        ),
+    })
+
+    result = run(
+        resolve_explorer_execution_v1(
+            transport,
+            ExplorerExecutionV1Request(job_id=JOB, result_id=RESULT, network="testnet"),
+        )
+    )
+
+    assert result.status == "unavailable"
+    assert result.reason_code == "EXPLORER_RESULT_INVALID"
+    assert len(fetch.calls) == 1
+
+
 def test_requested_result_requires_result_specific_evidence() -> None:
     transport, fetch = config({
         f"/v1/sage/results/{RESULT}": (
@@ -345,7 +365,7 @@ def test_unregistered_execution_material_remains_unavailable() -> None:
     )
 
 
-def test_unsupported_execution_contract_is_invalid() -> None:
+def test_unsupported_execution_contract_is_unavailable() -> None:
     value = evidence()
     value["contract_version"] = "2.0.0"
 
@@ -366,7 +386,7 @@ def test_unsupported_execution_contract_is_invalid() -> None:
         )
     )
 
-    assert result.status == "invalid"
+    assert result.status == "unavailable"
     assert result.reason_code == (
         "EXPLORER_EXECUTION_CONTRACT_UNSUPPORTED"
     )

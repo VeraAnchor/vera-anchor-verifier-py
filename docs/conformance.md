@@ -4,7 +4,7 @@ The verifier is qualified against deterministic fixtures, cross-language golden 
 
 Conformance exists to demonstrate that the Python SDK reproduces supported Vera Anchor commitment contracts and preserves the same verification semantics as the JavaScript verifier across shared offline and networked workflows.
 
-Python v0.4.0 targets verification parity with `@veraanchor/verifier` JavaScript v0.4.0.
+Python v0.5.0 targets verification parity with `@veraanchor/verifier` JavaScript v0.5.0.
 
 ## Current coverage
 
@@ -28,9 +28,11 @@ Release qualification includes:
 - CLI command and security-boundary behavior;
 - positive and adversarial cases for supported commitment, source, resolver, report, and policy boundaries;
 - JavaScript v0.2.0 to Python v0.1+ cross-language golden-vector parity;
-- the source-failure aggregate matrix (source x registry x observation, 36 cells) for authorized Dataset and Ingest triangulation, plus 8 public execution cells (Mirror x source x comparison), 14 invalid-resolution cells (public, authorized Dataset and authorized Ingest, each invalid resolution with and without a source failure) and 54 Hedera Mirror response cells (malformed, unparseable, empty and error responses versus well-formed contradicting data, through the real Mirror resolvers, for all four kinds), shared byte-for-byte with the JavaScript SDK (`tests/fixtures/conformance/source_failure_aggregate_matrix_v1.json`);
+- the source-failure aggregate matrix (source x registry x observation, 36 cells) for authorized Dataset and Ingest triangulation, plus 8 public execution cells (Mirror x source x comparison), 18 invalid-resolution cells (public, authorized Dataset and authorized Ingest, each resolution earlier releases reported as invalid, malformed or contradicting, with and without a source failure, plus saved reports that record it) and 54 Hedera Mirror response cells (malformed, unparseable, empty and error responses versus well-formed contradicting data, through the real Mirror resolvers, for all four kinds), shared byte-for-byte with the JavaScript SDK (`tests/fixtures/conformance/source_failure_aggregate_matrix_v1.json`);
 - the forms of Core's `proof_date` the verifier accepts or rejects (`tests/fixtures/conformance/core_proof_date_forms_v1.json`) and the Dataset reconstruction-context digest vectors (`tests/fixtures/conformance/dataset_reconstruction_context_v1.json`), both shared byte-for-byte with the JavaScript SDK;
-- portable reports saved by `@veraanchor/verifier` 0.3.1 and 0.3.2 and `vera-anchor-verifier` 0.2.1 and 0.2.2, including `execution_triangulation` reports, which must validate unchanged and report the expected `aggregate_interpretation` (`tests/fixtures/conformance/legacy_portable_reports_v1.json`, `tests/fixtures/conformance/legacy_execution_reports_v1.json`).
+- portable reports saved by `@veraanchor/verifier` 0.3.1 and 0.3.2 and `vera-anchor-verifier` 0.2.1 and 0.2.2, including `execution_triangulation` reports, which must validate unchanged and report the expected `aggregate_interpretation` (`tests/fixtures/conformance/legacy_portable_reports_v1.json`, `tests/fixtures/conformance/legacy_execution_reports_v1.json`);
+- the indeterminate-evidence matrix: well-formed contradicting versus malformed, unusable or unavailable responses from Core authorized reads, Core anchor requests, Hedera Mirror, Vera Anchor Explorer Dataset, publication and execution records and Dataset registry events, and caller errors that throw before any request, through the real resolvers, shared byte-for-byte with the JavaScript SDK (`tests/fixtures/conformance/indeterminate_evidence_matrix_v1.json`);
+- portable reports saved by `@veraanchor/verifier` 0.4.0 and `vera-anchor-verifier` 0.4.0 (byte-identical between the two), which must validate unchanged and report the expected `aggregate_interpretation` and policy decision under the current rule (`tests/fixtures/conformance/legacy_indeterminate_reports_v1.json`).
 
 Live tests depend on external public services and therefore validate both the verifier's live acquisition and verification paths and the continued availability of the pinned public evidence.
 

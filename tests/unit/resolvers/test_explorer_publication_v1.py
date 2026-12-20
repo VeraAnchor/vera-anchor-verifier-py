@@ -451,6 +451,9 @@ def test_unsupported_receipt_schema_is_distinct() -> None:
 def test_invalid_receipt_envelope_fails_closed(
     payload: object,
 ) -> None:
+    # A well-formed receipt for another entity contradicts the record; a malformed one
+    # is unusable.
+    other_entity = isinstance(payload, dict) and payload.get("entity_id") == "wrong-version"
     result = resolve(
         FakeExplorerFetch(
             dataset_body=dataset_record(),
@@ -464,8 +467,9 @@ def test_invalid_receipt_envelope_fails_closed(
         result.disclosure.status,
         result.disclosure.reason_code,
     ) == (
-        "invalid",
-        "PUBLICATION_RECEIPT_INVALID",
+        ("conflict", "PUBLICATION_RECEIPT_ENTITY_MISMATCH")
+        if other_entity
+        else ("unavailable", "PUBLICATION_RECEIPT_INVALID")
     )
 
 
@@ -488,7 +492,7 @@ def test_invalid_proof_digest_fails_closed() -> None:
         result.disclosure.status,
         result.disclosure.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "PUBLICATION_RECEIPT_INVALID",
     )
 
@@ -512,7 +516,7 @@ def test_optional_numeric_commitments_require_safe_numbers() -> None:
         result.disclosure.status,
         result.disclosure.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "PUBLICATION_RECEIPT_INVALID",
     )
 
@@ -546,7 +550,7 @@ def test_large_receipt_payload_is_rejected() -> None:
         result.disclosure.status,
         result.disclosure.reason_code,
     ) == (
-        "invalid",
+        "unavailable",
         "PUBLICATION_RECEIPT_INVALID",
     )
 
