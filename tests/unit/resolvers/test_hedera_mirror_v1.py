@@ -523,6 +523,52 @@ def test_conflicting_duplicate_chunk_is_rejected() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("malformed_follows", "expected"),
+    [
+        (True, ("unavailable", "MIRROR_RESPONSE_INVALID")),
+        (False, ("conflict", "MIRROR_MESSAGE_SCOPE_MISMATCH")),
+    ],
+)
+def test_reassembly_rows_are_validated_before_topic_is_compared(
+    malformed_follows: bool,
+    expected: tuple[str, str],
+) -> None:
+    group = "0.0.5@100.1"
+    chunk = {"number": 1, "total": 2, "initial_transaction_id": group}
+    first = message_row(b"A", sequence=10, timestamp="200.000000001", chunk=chunk)
+    other_topic = {
+        **message_row(b"B", sequence=11, timestamp="200.000000002", chunk=chunk),
+        "topic_id": "0.0.999",
+    }
+    malformed = {
+        **message_row(b"C", sequence=12, timestamp="200.000000003"),
+        "consensus_timestamp": "not-a-timestamp",
+    }
+    after = "topics/0.0.123/messages?order=asc&limit=100&timestamp=gte%3A200.000000001"
+    rows = [other_topic, malformed] if malformed_follows else [other_topic]
+    fetch = FakeMirrorFetch(
+        {
+            "topics/0.0.123/messages/10": json_response(first),
+            after: json_response({"messages": rows}),
+        }
+    )
+
+    result = run(
+        resolve_hedera_message_v1(
+            config(fetch),
+            HederaMessageLocatorV1(
+                hedera_network="testnet",
+                topic_id="0.0.123",
+                sequence_number=10,
+            ),
+            SUBJECT,
+        )
+    )
+
+    assert (result.status, result.reason_code) == expected
+
+
 def test_successful_transaction_is_cross_checked() -> None:
     transaction = "0.0.9@123.4"
 

@@ -28,6 +28,8 @@ from .explorer_transport_v1 import ExplorerPublicTransportV1, read_explorer_publ
 _HASH_RE = re.compile(r"^[0-9a-f]{128}$", re.IGNORECASE | re.ASCII)
 _MAX_RECEIPT_BYTES = 128 * 1024
 _TOPIC_RE = re.compile(r"^0\.0\.\d+$", re.ASCII)
+# An HCS message id as an Explorer locator carries it: ``sequence@topic`` or ``topic@sequence``.
+_MESSAGE_ID_RE = re.compile(r"(?:[1-9]\d*@0\.0\.[1-9]\d*|0\.0\.[1-9]\d*@[1-9]\d*)", re.ASCII)
 _MAX_SAFE_INTEGER = (1 << 53) - 1
 _SCHEMA = "va:explorer_publication_receipt:v1"
 
@@ -310,9 +312,15 @@ async def _resolve_explorer_publication_v1(
         None if tx is None else tx.get("transaction_id"), 256, HEDERA_TRANSACTION_ID_RE
     )
     returned_topic = _returned_id(None if topic is None else topic.get("topic_id"), 64, _TOPIC_RE)
+    raw_message = None if tx is None else tx.get("message_id")
+    returned_message = _text(raw_message, 256) if locator.message_id is not None else None
 
     # Only well-formed identifiers are compared; a malformed one leaves the disclosure unavailable.
-    if returned_transaction is False or returned_topic is False:
+    if (
+        returned_transaction is False
+        or returned_topic is False
+        or (returned_message is not None and _MESSAGE_ID_RE.fullmatch(returned_message) is None)
+    ):
         return _result("unavailable", "PUBLICATION_DECRYPT_RESPONSE_INVALID")
 
     if response.get("hedera_network") != locator.hedera_network:
@@ -324,12 +332,9 @@ async def _resolve_explorer_publication_v1(
         return _result("conflict", "PUBLICATION_TRANSACTION_MISMATCH")
 
     if locator.message_id is not None:
-        raw_message = None if tx is None else tx.get("message_id")
-
         if not _json_truthy(raw_message) and locator.transaction_id is None:
             return _result("unavailable", "PUBLICATION_MESSAGE_REFERENCE_UNAVAILABLE")
 
-        returned_message = _text(raw_message, 256)
         alternate_message = (
             (f"{locator.topic_id}@" f"{locator.sequence_number}")
             if (locator.topic_id is not None and locator.sequence_number is not None)
