@@ -4,6 +4,34 @@ All notable changes to the Vera Anchor Verifier SDK for Python are documented he
 
 The project follows semantic versioning while the public API remains pre-1.0.
 
+## [0.5.1] - Unreleased
+
+### Fixed
+
+Evidence is now validated in full before it is compared with the request, so
+malformed evidence is `unavailable` even when it also names another network,
+topic or transaction result. Well-formed evidence that contradicts the request
+is still a `conflict`, with the same reason codes.
+
+- Dataset registry events: a decrypted event whose body or entity id is
+  malformed is `unavailable` with `AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID`,
+  even when it names another Hedera network. A well-formed event for another
+  network stays `conflict` with `AUTHORIZED_DATASET_NETWORK_MISMATCH`.
+- Hedera Mirror: a transaction with a malformed consensus timestamp is
+  `unavailable` with `MIRROR_RESPONSE_INVALID`, even when its result is not
+  `SUCCESS`. A well-formed failed transaction stays `conflict` with
+  `MIRROR_TRANSACTION_FAILED`.
+- Hedera Mirror chunk reassembly: every row returned while reassembling a
+  chunked message is validated before any row's topic is compared, so a
+  malformed row is `unavailable` with `MIRROR_RESPONSE_INVALID`. A well-formed
+  row for another topic stays `conflict` with `MIRROR_MESSAGE_SCOPE_MISMATCH`.
+- Vera Anchor Explorer publication disclosures: a returned message id that is
+  not an HCS message id is `unavailable` with
+  `PUBLICATION_DECRYPT_RESPONSE_INVALID` instead of `conflict`. A well-formed
+  message id for another message stays `conflict` with
+  `PUBLICATION_MESSAGE_MISMATCH`.
+- The shared indeterminate-evidence matrix gains nine cells for these cases.
+
 ## [0.5.0] - Unreleased
 
 ### Breaking

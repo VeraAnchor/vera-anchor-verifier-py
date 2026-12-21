@@ -285,7 +285,8 @@ def _initial_transaction_id(value: object) -> str | None:
     return f"{identifier}#{nonce}#{mode}"
 
 
-def _topic_row(value: object, topic: str, sequence: int | None = None) -> _TopicRow:
+def _topic_row(value: object, topic: str | None, sequence: int | None = None) -> _TopicRow:
+    """Validate one Mirror topic row; ``topic`` None validates without comparing scope."""
     row = _object(value)
     row_topic = row.get("topic_id")
 
@@ -334,11 +335,13 @@ def _topic_row(value: object, topic: str, sequence: int | None = None) -> _Topic
 
     # Scope is compared only once the row is otherwise well formed: a malformed row is
     # unavailable, a well-formed row for another topic or sequence contradicts the locator.
-    if row_topic != topic or (sequence is not None and sequence_number != sequence):
+    if topic is not None and (
+        row_topic != topic or (sequence is not None and sequence_number != sequence)
+    ):
         raise _MirrorContradiction("MIRROR_MESSAGE_SCOPE_MISMATCH")
 
     return _TopicRow(
-        topic_id=topic,
+        topic_id=row_topic,
         sequence_number=sequence_number,
         consensus_timestamp=consensus_timestamp,
         bytes=decoded,
@@ -611,7 +614,7 @@ async def _reassembled(
         if type(messages) is not list or len(messages) > 100:
             raise _MirrorReadFailure("MIRROR_MESSAGE_REASSEMBLY_UNAVAILABLE")
 
-        return [_topic_row(item, topic) for item in cast(list[object], messages)]
+        return [_topic_row(item, None) for item in cast(list[object], messages)]
 
     tasks: list[Awaitable[list[_TopicRow]]] = []
 
@@ -621,6 +624,11 @@ async def _reassembled(
         tasks.append(scan("after"))
 
     windows = await asyncio.gather(*tasks) if tasks else []
+
+    # Rows are compared with the requested topic only once every row is well-formed.
+    if any(row.topic_id != topic for window in windows for row in window):
+        raise _MirrorContradiction("MIRROR_MESSAGE_SCOPE_MISMATCH")
+
     unique: dict[int, _TopicRow] = {first.sequence_number: first}
 
     for window in windows:
@@ -786,10 +794,6 @@ async def observe_hedera_message_v1(
 
             resolved = matching[0]
             result = _required_string(resolved.get("result"), 64).upper()
-
-            if result != "SUCCESS":
-                return _output("conflict", "MIRROR_TRANSACTION_FAILED")
-
             raw_consensus = resolved.get("consensus_timestamp")
 
             if raw_consensus is not None:
@@ -797,6 +801,10 @@ async def observe_hedera_message_v1(
 
                 if _CONSENSUS_RE.fullmatch(transaction_consensus) is None:
                     raise _MirrorReadFailure("MIRROR_RESPONSE_INVALID")
+
+            # The result is compared only once the whole transaction row is well-formed.
+            if result != "SUCCESS":
+                return _output("conflict", "MIRROR_TRANSACTION_FAILED")
 
         original = observe_mirror_message_v1(
             MirrorMessageV1Input(

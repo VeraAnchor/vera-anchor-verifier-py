@@ -342,4 +342,4 @@ def test_dataset_registry_event(cell: dict[str, Any]) -> None:
 
 def test_matrix_covers_every_section() -> None:
     sections = {name: len(MATRIX[name]) for name in MATRIX if name.endswith(("_cells", "_cases"))}
-    assert sum(sections.values()) == 88
+    assert sum(sections.values()) == 97

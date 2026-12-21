@@ -156,15 +156,6 @@ def parse_dataset_registry_version_created_v1(
             "AUTHORIZED_DATASET_NETWORK_INVALID",
         )
 
-    if (
-        expected_network is not None
-        and network != expected_network
-    ):
-        return _result(
-            "conflict",
-            "AUTHORIZED_DATASET_NETWORK_MISMATCH",
-        )
-
     body = _object(
         envelope.get("payload")
     )
@@ -227,6 +218,17 @@ def parse_dataset_registry_version_created_v1(
         return _result(
             "unavailable",
             "AUTHORIZED_DATASET_EVENT_PAYLOAD_INVALID",
+        )
+
+    # The network is compared only once the whole event is known to be well-formed:
+    # a malformed event is unavailable, a well-formed event for another network conflicts.
+    if (
+        expected_network is not None
+        and network != expected_network
+    ):
+        return _result(
+            "conflict",
+            "AUTHORIZED_DATASET_NETWORK_MISMATCH",
         )
 
     return DatasetRegistryVersionCreatedV1Result(
