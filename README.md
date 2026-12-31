@@ -1,12 +1,87 @@
 # Vera Anchor Verifier SDK for Python
 
+Someone sent you a dataset. Check, on your own machine, that the files match the release you were promised, without an account and without uploading anything.
+
 `vera-anchor-verifier` is the open-source Python implementation of the Vera Anchor Verifier SDK: a read-only verifier for Vera Anchor evidence and supported HCS-backed execution references.
+
+- **Received files and a `bundle.json`?** [Check a dataset you received](#check-a-dataset-you-received)
+- **See both sides, start to finish:** [worked example](https://veraanchor.com/guides/dataset-handoff)
+- **Need to create evidence?** Use the producer package, `vera-anchor`, for [Python](https://pypi.org/project/vera-anchor/) or [JavaScript](https://www.npmjs.com/package/vera-anchor)
+- **Using Node.js?** Use [`@veraanchor/verifier`](https://www.npmjs.com/package/@veraanchor/verifier)
 
 The SDK is local-first. Offline workflows recompute commitments from caller-supplied evidence and source material without Vera Anchor credentials. Explicit public workflows can resolve Vera Anchor Explorer records and independently corroborate supported Hedera observations using caller-selected network configuration.
 
 The verifier is designed for relying parties that need deterministic verification results they can evaluate under their own acceptance policy.
 
 Python v0.5.0 targets verification parity with `@veraanchor/verifier` JavaScript v0.5.0. The two packages share version numbers from 0.4.0 on.
+
+## Requirements
+
+- Python 3.12+
+
+The package has no required runtime dependencies.
+
+## Installation
+
+From PyPI:
+
+```sh
+python -m pip install vera-anchor-verifier
+```
+
+Upgrading from 0.4.x: 0.5.0 reports malformed, unusable or unavailable evidence as unresolved instead of as a conflict, and changes resolver statuses and reason codes. Saved 0.4.0 reports still validate. See the [Changelog](https://github.com/VeraAnchor/vera-anchor-verifier-py/blob/main/CHANGELOG.md).
+
+Local decryption of Ingest anchor messages (authorized Ingest `ledger_decrypt`) needs the
+optional `decrypt` extra. Without it, local decryption is reported as unavailable, never as a
+pass:
+
+```sh
+python -m pip install "vera-anchor-verifier[decrypt]"
+```
+
+For local development:
+
+```sh
+python -m pip install -e .
+```
+
+## Check a dataset you received
+
+You need two things from the sender, by two different routes:
+
+- **With the files:** `bundle.json`. The sender creates it with the `vera-anchor` producer package.
+- **Separately, through a channel you already trust:** the dataset key, the `bundle_digest` of the release you were promised, and the list of files. If the digest arrives only with the files, a match cannot tell you that you have the right release.
+
+From the separate message, not from the delivery, write three small files:
+
+- `intent.json`: the dataset and the exact `bundle_digest` you expect.
+- `policy.json`: the checks that must pass. Require `dataset.source_binding`, `dataset.bundle_consistency`, `intent.subject` and `intent.commitment.bundle_digest`. The last one protects you if the digest is ever left out of the intent.
+- `sources.json`: the files to read, as relative paths.
+
+Then run the check. It is offline by default:
+
+```sh
+vera-anchor verify dataset \
+  --bundle bundle.json \
+  --sources sources.json \
+  --source-root ./source-files \
+  --intent intent.json \
+  --policy policy.json
+```
+
+The [worked example](https://veraanchor.com/guides/dataset-handoff) has complete versions of these files to copy, and shows a changed file, a wrong release and an extra file.
+
+| Decision | Exit code | Meaning |
+|---|---:|---|
+| `allow` | 0 | Your policy is satisfied. With the four checks above, the listed files match the bundle, and the bundle is the release you expected. Without the pinned digest, `allow` means only that the files and bundle agree with each other |
+| `deny` | 1 | A required check failed, or was unresolved under `"on_unresolved": "deny"` |
+| `review` | 2 | Something is unresolved, and your policy asks for a person |
+
+An offline `allow` does not show:
+
+- **That the folder contains only the files you listed.** The verifier does not report extra files. The worked example adds a one-line folder check.
+- **That the data is true, or who created or owns it.**
+- **When the data existed.** Local evidence carries no independent time. Checking a public registration is a separate step: see [Public verification](#public-verification).
 
 ## Status
 
@@ -58,36 +133,6 @@ local consistency
 
 These are separate verification properties and must not be collapsed into one trust claim.
 
-## Requirements
-
-- Python 3.12+
-
-The package has no required runtime dependencies.
-
-## Installation
-
-From PyPI:
-
-```sh
-python -m pip install vera-anchor-verifier==0.5.0
-```
-
-Upgrading from 0.4.x: 0.5.0 reports malformed, unusable or unavailable evidence as unresolved instead of as a conflict, and changes resolver statuses and reason codes. Saved 0.4.0 reports still validate. See the [Changelog](CHANGELOG.md).
-
-Local decryption of Ingest anchor messages (authorized Ingest `ledger_decrypt`) needs the
-optional `decrypt` extra. Without it, local decryption is reported as unavailable, never as a
-pass:
-
-```sh
-python -m pip install "vera-anchor-verifier[decrypt]==0.5.0"
-```
-
-For local development:
-
-```sh
-python -m pip install -e .
-```
-
 ## Library usage
 
 Minimal offline Dataset verification of a bundle, its receipt, and the local source files it lists:
@@ -126,7 +171,9 @@ async def main() -> int:
 raise SystemExit(asyncio.run(main()))
 ```
 
-The intent's subject and network must come from the relying party, not from the evidence. Offline verification cannot corroborate the network, so `intent.declared_network` is reported as `indeterminate`. See `examples/dataset_offline.py` for a command-line version.
+The intent's subject and network must come from the relying party, not from the evidence. Offline verification cannot corroborate the network, so `intent.declared_network` is reported as `indeterminate`. See [`examples/dataset_offline.py`](https://github.com/VeraAnchor/vera-anchor-verifier-py/blob/main/examples/dataset_offline.py) for a command-line version.
+
+With `"expected": []`, this example does not check which release you received. To do that, add the `bundle_digest` you received separately to `expected`, as the [worked example](https://veraanchor.com/guides/dataset-handoff) does in `intent.json`.
 
 ## Verification model
 
@@ -331,7 +378,7 @@ vera-anchor report validate
 vera-anchor policy assess
 ```
 
-The CLI is an adapter over the verifier APIs. It does not implement a separate verification kernel.
+The CLI is an adapter over the verifier APIs. It does not implement a separate verification kernel. For all options and example policies, see the [CLI reference](https://github.com/VeraAnchor/vera-anchor-verifier-py/blob/main/docs/cli.md).
 
 The JavaScript and Python verifiers both install a `vera-anchor` command with the same commands and the same result schema; if both are on `PATH`, whichever comes first runs. To pick one explicitly, use `python -m vera_anchor_verifier.cli` for Python or `npx @veraanchor/verifier` for JavaScript.
 
@@ -579,11 +626,11 @@ Build both distribution artifacts:
 python -m build
 ```
 
-The expected v0.1 artifacts are:
+The expected artifacts are:
 
 ```text
-dist/vera_anchor_verifier-0.1.0-py3-none-any.whl
-dist/vera_anchor_verifier-0.1.0.tar.gz
+dist/vera_anchor_verifier-<version>-py3-none-any.whl
+dist/vera_anchor_verifier-<version>.tar.gz
 ```
 
 ### Live conformance
